@@ -43,9 +43,6 @@ pub struct Objective {
     pub collected: bool,
 }
 
-#[derive(Component)]
-pub struct WorldLabel(pub &'static str);
-
 #[cfg(test)]
 mod tests {
     use super::GameState;

@@ -2,7 +2,7 @@ mod state;
 
 use bevy::prelude::*;
 
-pub use state::{GameState, WorldNoise};
+pub use state::{GameState, MainCamera, Objective, Player, WorldNoise};
 
 pub struct GamePlugin;
 
