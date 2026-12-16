@@ -7,7 +7,7 @@ use crate::core::{GameState, MainCamera, Player};
 pub struct LookAngles { pub yaw: f32, pub pitch: f32 }
 
 #[derive(Component, Default)]
-pub struct MotionState { pub vertical_speed: f32, pub grounded: bool, pub crouched: bool }
+pub struct MotionState { pub vertical_speed: f32, pub grounded: bool, pub crouched: bool, pub sprinting: bool }
 
 pub fn spawn_player(mut commands: Commands, mut windows: Query<&mut Window, With<PrimaryWindow>>) {
     if let Ok(mut window) = windows.get_single_mut() {
@@ -67,6 +67,7 @@ pub fn move_player(
 ) {
     let Ok((transform, mut controller, mut motion)) = query.get_single_mut() else { return; };
     if state.health <= 0.0 {
+        motion.sprinting = false;
         controller.translation = Some(Vec3::ZERO);
         return;
     }
@@ -79,6 +80,7 @@ pub fn move_player(
     let moving = input.length_squared() > 0.0;
     if moving { input = input.normalize(); }
     let sprinting = keys.pressed(KeyCode::ShiftLeft) && moving && state.stamina > 0.0;
+    motion.sprinting = sprinting;
     motion.crouched = keys.pressed(KeyCode::ControlLeft);
     let speed = if motion.crouched { 2.1 } else if sprinting { 7.0 } else { 4.1 };
     if transform.translation.y <= 1.14 {
@@ -96,14 +98,22 @@ pub fn move_player(
     controller.translation = Some(translation);
 }
 
-pub fn recover_stamina(time: Res<Time>, mut state: ResMut<GameState>, keys: Res<ButtonInput<KeyCode>>) {
-    if !keys.pressed(KeyCode::ShiftLeft) { state.stamina = (state.stamina + 13.0 * time.delta_secs()).min(100.0); }
+pub fn recover_stamina(
+    time: Res<Time>,
+    mut state: ResMut<GameState>,
+    player: Query<&MotionState, With<Player>>,
+) {
+    let sprinting = player.get_single().map(|motion| motion.sprinting).unwrap_or(false);
+    if !sprinting {
+        state.stamina = (state.stamina + 13.0 * time.delta_secs()).min(100.0);
+    }
 }
 
 pub fn respawn(
     keys: Res<ButtonInput<KeyCode>>,
     mut state: ResMut<GameState>,
     mut player: Query<(&mut Transform, &mut LookAngles, &mut MotionState), With<Player>>,
+    mut camera: Query<&mut Transform, (With<MainCamera>, Without<Player>)>,
 ) {
     if state.health > 0.0 || !keys.just_pressed(KeyCode::Enter) { return; }
     state.health = 100.0;
@@ -117,6 +127,10 @@ pub fn respawn(
         angles.pitch = 0.0;
         motion.vertical_speed = 0.0;
         motion.grounded = true;
+        motion.sprinting = false;
+    }
+    if let Ok(mut transform) = camera.get_single_mut() {
+        transform.rotation = Quat::IDENTITY;
     }
 }
 
