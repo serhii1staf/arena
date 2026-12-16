@@ -17,6 +17,7 @@ pub fn build_site(
     let rust = materials.add(StandardMaterial { base_color: Color::srgb(0.28, 0.20, 0.15), metallic: 0.62, perceptual_roughness: 0.72, ..default() });
     let pine = materials.add(StandardMaterial { base_color: Color::srgb(0.10, 0.19, 0.16), perceptual_roughness: 0.92, ..default() });
     let dark = materials.add(StandardMaterial { base_color: Color::srgb(0.09, 0.12, 0.13), perceptual_roughness: 0.6, ..default() });
+    let weathered_wood = materials.add(StandardMaterial { base_color: Color::srgb(0.27, 0.23, 0.18), perceptual_roughness: 0.96, ..default() });
     let warm_light = materials.add(StandardMaterial { base_color: Color::srgb(0.75, 0.53, 0.26), emissive: Color::srgb(1.1, 0.54, 0.13).into(), ..default() });
 
     // A broad, traversable field; structures are spaced as tactical landmarks rather than a flat arena.
@@ -56,6 +57,18 @@ pub fn build_site(
     for i in 0..22 { spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(-73.0 + i as f32 * 3.0, 0.02, -2.5), Vec3::new(0.38, 0.12, 6.0), false); }
     for x in [-28.0, -24.0, -20.0, -16.0] { spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(x, 4.0, 37.0), Vec3::new(0.28, 8.0, 0.28), true); }
     spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(-22.0, 8.0, 37.0), Vec3::new(13.0, 0.3, 13.0), true);
+    // A weather station cabin gives this sector a small, readable interior in contrast to the plant.
+    spawn_ruined_cabin(&mut commands, &mut meshes, &weathered_wood, &rust, &dark, Vec3::new(-58.0, 0.0, -28.0));
+    // Ladder silhouette and guard rails add readable vertical structure at the observation platform.
+    for x in [-25.5, -18.5] {
+        spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(x, 3.8, 34.3), Vec3::new(0.2, 7.6, 0.2), true);
+    }
+    for step in 0..15 {
+        spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(-22.0, 0.45 + step as f32 * 0.48, 34.3), Vec3::new(6.8, 0.12, 0.18), true);
+    }
+    for x in [-28.2, -15.8] {
+        spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(x, 9.0, 37.0), Vec3::new(0.18, 2.0, 0.18), true);
+    }
 
     // Tree line built from varied trunk and tiered evergreen canopies. Deterministic layout avoids asset needs.
     for i in 0..72 {
@@ -212,5 +225,55 @@ fn spawn_supply(
         },
         FieldSupply { kind, collected: false },
         Name::new(label),
+    ));
+}
+
+fn spawn_ruined_cabin(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    wood: &Handle<StandardMaterial>,
+    metal: &Handle<StandardMaterial>,
+    dark: &Handle<StandardMaterial>,
+    origin: Vec3,
+) {
+    // Wall sections deliberately leave a door and two window apertures; props furnish a usable route.
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(0.0, 0.15, 0.0), Vec3::new(10.0, 0.3, 8.0), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(-4.85, 1.75, 0.0), Vec3::new(0.3, 3.2, 8.0), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(4.85, 1.75, 0.0), Vec3::new(0.3, 3.2, 8.0), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(0.0, 1.75, 3.85), Vec3::new(10.0, 3.2, 0.3), true);
+    // Front wall split around a narrow entry and a framed observation window.
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(-3.05, 1.75, -3.85), Vec3::new(3.6, 3.2, 0.3), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(1.05, 1.75, -3.85), Vec3::new(2.1, 3.2, 0.3), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(4.5, 1.75, -3.85), Vec3::new(0.6, 3.2, 0.3), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(-0.65, 2.85, -3.85), Vec3::new(1.3, 1.0, 0.3), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(3.1, 1.25, -3.85), Vec3::new(2.2, 0.35, 0.3), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(3.1, 2.55, -3.85), Vec3::new(2.2, 0.45, 0.3), true);
+    // Sloped roof panels, a partition, control desk, bunk and heater.
+    spawn_rotated_box(commands, meshes, metal.clone(), origin + Vec3::new(-2.5, 3.45, 0.0), Vec3::new(5.8, 0.24, 8.7), Quat::from_rotation_z(-0.28));
+    spawn_rotated_box(commands, meshes, metal.clone(), origin + Vec3::new(2.5, 3.45, 0.0), Vec3::new(5.8, 0.24, 8.7), Quat::from_rotation_z(0.28));
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(1.25, 1.5, 0.2), Vec3::new(0.18, 2.8, 5.8), true);
+    spawn_box(commands, meshes, dark.clone(), origin + Vec3::new(-2.1, 0.85, -1.9), Vec3::new(2.5, 0.16, 1.0), true);
+    spawn_box(commands, meshes, dark.clone(), origin + Vec3::new(-2.1, 1.35, -2.3), Vec3::new(0.75, 0.9, 0.65), true);
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(3.05, 0.55, 2.0), Vec3::new(2.8, 0.7, 1.4), true);
+    spawn_box(commands, meshes, dark.clone(), origin + Vec3::new(-3.7, 1.1, 1.6), Vec3::new(0.65, 1.8, 0.65), true);
+    // Snow lip overhang and a broken, non-uniform awning above the entry.
+    spawn_box(commands, meshes, wood.clone(), origin + Vec3::new(-0.65, 3.15, -4.15), Vec3::new(4.2, 0.16, 1.2), true);
+}
+
+fn spawn_rotated_box(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    material: Handle<StandardMaterial>,
+    position: Vec3,
+    size: Vec3,
+    rotation: Quat,
+) {
+    commands.spawn((
+        Mesh3d(meshes.add(Cuboid::new(size.x, size.y, size.z))),
+        MeshMaterial3d(material),
+        Transform { translation: position, rotation, ..default() },
+        GlobalTransform::default(),
+        RigidBody::Fixed,
+        Collider::cuboid(size.x * 0.5, size.y * 0.5, size.z * 0.5),
     ));
 }

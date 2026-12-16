@@ -20,7 +20,7 @@ Keep authoritative gameplay state in components/resources and represent cross-do
 
 ## Visual and world strategy
 
-The current landmarks are a blockout, not final art. The factory, checkpoint, compound, rail spur, frozen basin, watch platform and tree belt establish sightlines and routes for the next content iteration. Replace procedural primitives progressively with licensed modular assets; preserve collision proxies and stable semantic IDs. Prioritize authored interiors and readable tactical traversal before expanding map bounds.
+The current landmarks are a blockout, not final art. The factory, checkpoint, compound, rail spur, frozen basin, weather station cabin, watch platform and tree belt establish sightlines and routes for the next content iteration. Replace procedural primitives progressively with licensed modular assets; preserve collision proxies and stable semantic IDs. Prioritize authored interiors and readable tactical traversal before expanding map bounds.
 
 Bevy/wgpu provides the cross-platform render backend, but advanced volumetrics, temporal effects, authored PBR asset pipelines, animation rigs, audio occlusion, and detailed destruction are not present. Introduce them as profiled, independently switchable features. Test CPU/GPU frame time at each quality tier rather than assuming a target.
 
