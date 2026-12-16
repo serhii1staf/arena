@@ -28,7 +28,17 @@ jobs:
       - name: Formatting
         run: cargo fmt --all
       - name: Tests
-        run: cargo test --locked
+        shell: bash
+        run: |
+          set +e
+          cargo test --locked 2>&1 | tee cargo-test.log
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            grep -E 'error(\[[A-Z0-9]+\])?:|^error|[[:space:]]--> |^[[:space:]]*(note|help):' cargo-test.log | head -n 80 | while IFS= read -r line; do
+              echo "::error title=Rust test diagnostic::$line"
+            done
+          fi
+          exit "$result"
       - name: Lint
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Windows x64 release build
