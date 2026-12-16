@@ -1,0 +1,33 @@
+name: Alpha Release
+
+on:
+  push:
+    tags:
+      - "v*-alpha.*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows-release:
+    name: Package Windows x64 alpha
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Resolve and lock dependencies
+        run: cargo generate-lockfile
+      - name: Build native Windows executable
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Publish GitHub prerelease with gh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release create $tag `
+            target/x86_64-pc-windows-msvc/release/whiteout-protocol.exe `
+            --title "WHITEOUT PROTOCOL $tag" `
+            --notes-file docs/RELEASE_NOTES_ALPHA.md `
+            --prerelease
