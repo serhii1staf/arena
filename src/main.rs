@@ -7,7 +7,7 @@ mod ui;
 mod weapons;
 mod world;
 
-use bevy::prelude::*;
+use bevy::{diagnostic::FrameTimeDiagnosticsPlugin, prelude::*};
 use bevy_rapier3d::prelude::*;
 use core::{GamePlugin, GameState};
 
@@ -23,7 +23,7 @@ fn main() {
             }),
             ..default()
         }))
-        .add_plugins(RapierPhysicsPlugin::<NoUserData>::default())
+        .add_plugins((RapierPhysicsPlugin::<NoUserData>::default(), FrameTimeDiagnosticsPlugin))
         .insert_resource(GameState::default())
         .add_plugins(GamePlugin)
         .run();

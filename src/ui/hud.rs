@@ -1,4 +1,6 @@
 use bevy::prelude::*;
+#[cfg(debug_assertions)]
+use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
 
 use crate::core::{FieldSupply, GameState, Objective, Player, SupplyKind};
 
@@ -7,6 +9,10 @@ pub(super) struct StatusText;
 
 #[derive(Component)]
 pub(super) struct HintText;
+
+#[cfg(debug_assertions)]
+#[derive(Component)]
+struct DevStats;
 
 pub fn spawn_hud(mut commands: Commands) {
     commands.spawn((Camera2d, Camera {
@@ -51,6 +57,20 @@ pub fn spawn_hud(mut commands: Commands) {
             top: Val::Percent(50.0),
             ..default()
         },
+    ));
+
+    #[cfg(debug_assertions)]
+    commands.spawn((
+        Text::new("DEV DIAGNOSTICS"),
+        TextFont { font_size: 13.0, ..default() },
+        TextColor(Color::srgba(0.7, 0.9, 0.94, 0.85)),
+        Node {
+            position_type: PositionType::Absolute,
+            right: Val::Px(22.0),
+            top: Val::Px(20.0),
+            ..default()
+        },
+        DevStats,
     ));
 
     commands.spawn((
@@ -115,5 +135,35 @@ pub fn update_hud(
             .unwrap_or_else(|| {
                 "WASD move • SHIFT sprint • CTRL crouch • SPACE jump • LMB fire • R reload • Q medkit • E interact".into()
             });
+    }
+}
+
+#[cfg(debug_assertions)]
+pub fn update_dev_stats(
+    diagnostics: Res<DiagnosticsStore>,
+    state: Res<GameState>,
+    player: Query<&Transform, With<Player>>,
+    mut text: Query<&mut Text, With<DevStats>>,
+) {
+    let fps = diagnostics
+        .get(&FrameTimeDiagnosticsPlugin::FPS)
+        .and_then(|diagnostic| diagnostic.smoothed())
+        .unwrap_or(0.0);
+    let frame_ms = diagnostics
+        .get(&FrameTimeDiagnosticsPlugin::FRAME_TIME)
+        .and_then(|diagnostic| diagnostic.smoothed())
+        .unwrap_or(0.0);
+    let position = player.get_single().map(|transform| transform.translation).unwrap_or(Vec3::ZERO);
+    if let Ok(mut text) = text.get_single_mut() {
+        text.0 = format!(
+            "DEV  |  {fps:5.1} FPS  |  {frame_ms:4.1} ms\nPOS  |  {:6.1}, {:5.1}, {:6.1}\nSIM  |  HP {:3.0}  AMMO {:02}/{:03}  MED {}",
+            position.x,
+            position.y,
+            position.z,
+            state.health,
+            state.ammo,
+            state.reserve_ammo,
+            state.medkits,
+        );
     }
 }
