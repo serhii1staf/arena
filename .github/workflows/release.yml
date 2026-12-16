@@ -1,9 +1,8 @@
 name: Alpha Release
 
 on:
-  push:
-    tags:
-      - "v*-alpha.*"
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -20,14 +19,12 @@ jobs:
         run: cargo generate-lockfile
       - name: Build native Windows executable
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
-      - name: Publish GitHub prerelease with gh
+      - name: Attach Windows executable to the published prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $tag = $env:GITHUB_REF_NAME
-          gh release create $tag `
+          $tag = "${{ github.event.release.tag_name }}"
+          gh release upload $tag `
             target/x86_64-pc-windows-msvc/release/whiteout-protocol.exe `
-            --title "WHITEOUT PROTOCOL $tag" `
-            --notes-file docs/RELEASE_NOTES_ALPHA.md `
-            --prerelease
+            --clobber
