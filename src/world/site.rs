@@ -133,7 +133,7 @@ fn spawn_objective(commands: &mut Commands, meshes: &mut Assets<Mesh>, materials
 pub fn objective_interaction(
     keys: Res<ButtonInput<KeyCode>>,
     player: Query<&Transform, With<Player>>,
-    mut objectives: Query<(&mut Transform, &mut Objective)>,
+    mut objectives: Query<(&mut Transform, &mut Objective), Without<Player>>,
     mut state: ResMut<GameState>,
 ) {
     if !keys.just_pressed(KeyCode::KeyE) { return; }
@@ -152,7 +152,7 @@ pub fn objective_interaction(
 pub fn update_snowfall(
     time: Res<Time>,
     player: Query<&Transform, With<Player>>,
-    mut flakes: Query<(&mut Transform, &SnowFlake)>,
+    mut flakes: Query<(&mut Transform, &SnowFlake), Without<Player>>,
 ) {
     let Ok(player) = player.get_single() else { return; };
     let dt = time.delta_secs().min(0.05);

@@ -26,7 +26,7 @@ pub fn spawn_patrol(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mu
 
 pub fn think(
     time: Res<Time>,
-    mut hostiles: Query<(&mut Transform, &mut Hostile, &PatrolRoute)>,
+    mut hostiles: Query<(&mut Transform, &mut Hostile, &PatrolRoute), Without<Player>>,
     player: Query<&Transform, With<Player>>,
     mut state: ResMut<GameState>,
     noise: Res<WorldNoise>,
