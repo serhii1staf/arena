@@ -15,8 +15,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Resolve and lock dependencies
-        run: cargo generate-lockfile
+      - name: Resolve dependencies without replacing a committed lock
+        shell: bash
+        run: if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
       - name: Build native Windows executable
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
       - name: Attach Windows executable to the published prerelease
