@@ -138,7 +138,7 @@ pub fn objective_interaction(
 ) {
     if !keys.just_pressed(KeyCode::KeyE) { return; }
     let Ok(player) = player.get_single() else { return; };
-    for (transform, mut objective) in &mut objectives {
+    for (mut transform, mut objective) in &mut objectives {
         if !objective.collected && player.translation.distance(transform.translation) < 3.2 {
             objective.collected = true;
             transform.scale = Vec3::splat(0.001);

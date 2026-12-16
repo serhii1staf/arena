@@ -14,7 +14,6 @@ use core::{GamePlugin, GameState};
 fn main() {
     App::new()
         .insert_resource(ClearColor(Color::srgb(0.68, 0.78, 0.86)))
-        .insert_resource(Msaa::Sample4)
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "WHITEOUT PROTOCOL | Field build".into(),

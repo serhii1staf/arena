@@ -11,8 +11,8 @@ pub struct MotionState { pub vertical_speed: f32, pub grounded: bool, pub crouch
 
 pub fn spawn_player(mut commands: Commands, mut windows: Query<&mut Window, With<PrimaryWindow>>) {
     if let Ok(mut window) = windows.get_single_mut() {
-        window.cursor.grab_mode = CursorGrabMode::Locked;
-        window.cursor.visible = false;
+        window.cursor_options.grab_mode = CursorGrabMode::Locked;
+        window.cursor_options.visible = false;
     }
     commands.spawn((
         Player,
@@ -29,7 +29,7 @@ pub fn spawn_player(mut commands: Commands, mut windows: Query<&mut Window, With
             projection: PerspectiveProjection { fov: 78.0_f32.to_radians(), near: 0.05, far: 650.0, ..default() }.into(),
             transform: Transform::from_xyz(0.0, 0.52, 0.0),
             ..default()
-        }, MainCamera));
+        }, MainCamera, Msaa::Sample4));
     });
 }
 
@@ -43,13 +43,13 @@ pub fn look(
 ) {
     if keys.just_pressed(KeyCode::Escape) {
         if let Ok(mut window) = windows.get_single_mut() {
-            let locked = window.cursor.grab_mode == CursorGrabMode::Locked;
-            window.cursor.grab_mode = if locked { CursorGrabMode::None } else { CursorGrabMode::Locked };
-            window.cursor.visible = locked;
+            let locked = window.cursor_options.grab_mode == CursorGrabMode::Locked;
+            window.cursor_options.grab_mode = if locked { CursorGrabMode::None } else { CursorGrabMode::Locked };
+            window.cursor_options.visible = locked;
         }
     }
     let Ok((mut transform, mut angles)) = player.get_single_mut() else { return; };
-    if windows.get_single().map(|w| w.cursor.grab_mode != CursorGrabMode::Locked).unwrap_or(true) { return; }
+    if windows.get_single().map(|w| w.cursor_options.grab_mode != CursorGrabMode::Locked).unwrap_or(true) { return; }
     let delta = motion.read().fold(Vec2::ZERO, |sum, event| sum + event.delta);
     angles.yaw -= delta.x * state.sensitivity;
     angles.pitch = (angles.pitch - delta.y * state.sensitivity).clamp(-1.48, 1.48);
