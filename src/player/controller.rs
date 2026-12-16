@@ -1,0 +1,97 @@
+use bevy::{input::mouse::MouseMotion, prelude::*, window::{CursorGrabMode, PrimaryWindow}};
+use bevy_rapier3d::prelude::*;
+
+use crate::core::{GameState, MainCamera, Player};
+
+#[derive(Component, Default)]
+pub struct LookAngles { pub yaw: f32, pub pitch: f32 }
+
+#[derive(Component, Default)]
+pub struct MotionState { pub vertical_speed: f32, pub grounded: bool, pub crouched: bool }
+
+pub fn spawn_player(mut commands: Commands, mut windows: Query<&mut Window, With<PrimaryWindow>>) {
+    if let Ok(mut window) = windows.get_single_mut() {
+        window.cursor.grab_mode = CursorGrabMode::Locked;
+        window.cursor.visible = false;
+    }
+    commands.spawn((
+        Player,
+        LookAngles::default(),
+        MotionState::default(),
+        RigidBody::KinematicPositionBased,
+        Collider::capsule_y(0.74, 0.32),
+        KinematicCharacterController { offset: CharacterLength::Absolute(0.02), ..default() },
+        Transform::from_xyz(8.0, 1.12, 36.0),
+        GlobalTransform::default(),
+    )).with_children(|parent| {
+        parent.spawn((Camera3dBundle {
+            camera: Camera { hdr: true, ..default() },
+            projection: PerspectiveProjection { fov: 78.0_f32.to_radians(), near: 0.05, far: 650.0, ..default() }.into(),
+            transform: Transform::from_xyz(0.0, 0.52, 0.0),
+            ..default()
+        }, MainCamera));
+    });
+}
+
+pub fn look(
+    mut motion: EventReader<MouseMotion>,
+    mut player: Query<(&mut Transform, &mut LookAngles), With<Player>>,
+    mut cameras: Query<&mut Transform, (With<MainCamera>, Without<Player>)>,
+    state: Res<GameState>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
+) {
+    if keys.just_pressed(KeyCode::Escape) {
+        if let Ok(mut window) = windows.get_single_mut() {
+            let locked = window.cursor.grab_mode == CursorGrabMode::Locked;
+            window.cursor.grab_mode = if locked { CursorGrabMode::None } else { CursorGrabMode::Locked };
+            window.cursor.visible = locked;
+        }
+    }
+    let Ok((mut transform, mut angles)) = player.get_single_mut() else { return; };
+    if windows.get_single().map(|w| w.cursor.grab_mode != CursorGrabMode::Locked).unwrap_or(true) { return; }
+    let delta = motion.read().fold(Vec2::ZERO, |sum, event| sum + event.delta);
+    angles.yaw -= delta.x * state.sensitivity;
+    angles.pitch = (angles.pitch - delta.y * state.sensitivity).clamp(-1.48, 1.48);
+    transform.rotation = Quat::from_rotation_y(angles.yaw);
+    if let Ok(mut camera) = cameras.get_single_mut() {
+        camera.rotation = Quat::from_rotation_x(angles.pitch);
+    }
+}
+
+pub fn move_player(
+    time: Res<Time>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut query: Query<(&Transform, &mut KinematicCharacterController, &mut MotionState), With<Player>>,
+    mut state: ResMut<GameState>,
+) {
+    let Ok((transform, mut controller, mut motion)) = query.get_single_mut() else { return; };
+    let dt = time.delta_seconds().min(0.05);
+    let mut input = Vec3::ZERO;
+    if keys.pressed(KeyCode::KeyW) { input.z -= 1.0; }
+    if keys.pressed(KeyCode::KeyS) { input.z += 1.0; }
+    if keys.pressed(KeyCode::KeyA) { input.x -= 1.0; }
+    if keys.pressed(KeyCode::KeyD) { input.x += 1.0; }
+    let moving = input.length_squared() > 0.0;
+    if moving { input = input.normalize(); }
+    let sprinting = keys.pressed(KeyCode::ShiftLeft) && moving && state.stamina > 0.0;
+    motion.crouched = keys.pressed(KeyCode::ControlLeft);
+    let speed = if motion.crouched { 2.1 } else if sprinting { 7.0 } else { 4.1 };
+    if transform.translation.y <= 1.14 {
+        motion.grounded = true;
+        motion.vertical_speed = motion.vertical_speed.max(0.0);
+    } else {
+        motion.grounded = false;
+    }
+    let horizontal = transform.rotation * input * speed * dt;
+    if sprinting { state.stamina = (state.stamina - 22.0 * dt).max(0.0); }
+    if keys.just_pressed(KeyCode::Space) && motion.grounded { motion.vertical_speed = 5.2; motion.grounded = false; }
+    motion.vertical_speed -= 17.0 * dt;
+    let mut translation = horizontal;
+    translation.y += motion.vertical_speed * dt;
+    controller.translation = Some(translation);
+}
+
+pub fn recover_stamina(time: Res<Time>, mut state: ResMut<GameState>, keys: Res<ButtonInput<KeyCode>>) {
+    if !keys.pressed(KeyCode::ShiftLeft) { state.stamina = (state.stamina + 13.0 * time.delta_seconds()).min(100.0); }
+}

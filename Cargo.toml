@@ -1,0 +1,24 @@
+[package]
+name = "whiteout-protocol"
+version = "0.1.0"
+edition = "2021"
+description = "An original Rust tactical survival FPS prototype set in a remote winter exclusion zone"
+license = "MIT"
+
+[dependencies]
+bevy = "0.15.3"
+bevy_rapier3d = { version = "0.28.0", features = ["simd-stable"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = true
+
+[profile.release.package.bevy]
+opt-level = 3

@@ -1,0 +1,123 @@
+use bevy::prelude::*;
+use bevy_rapier3d::prelude::*;
+
+use crate::core::{GameState, Objective, Player};
+
+pub fn build_site(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    let snow = materials.add(StandardMaterial { base_color: Color::srgb(0.78, 0.84, 0.87), perceptual_roughness: 0.94, ..default() });
+    let packed_snow = materials.add(StandardMaterial { base_color: Color::srgb(0.46, 0.56, 0.61), perceptual_roughness: 0.78, ..default() });
+    let concrete = materials.add(StandardMaterial { base_color: Color::srgb(0.31, 0.36, 0.37), perceptual_roughness: 0.9, ..default() });
+    let rust = materials.add(StandardMaterial { base_color: Color::srgb(0.28, 0.20, 0.15), metallic: 0.62, perceptual_roughness: 0.72, ..default() });
+    let pine = materials.add(StandardMaterial { base_color: Color::srgb(0.10, 0.19, 0.16), perceptual_roughness: 0.92, ..default() });
+    let dark = materials.add(StandardMaterial { base_color: Color::srgb(0.09, 0.12, 0.13), perceptual_roughness: 0.6, ..default() });
+    let warm_light = materials.add(StandardMaterial { base_color: Color::srgb(0.75, 0.53, 0.26), emissive: Color::srgb(1.1, 0.54, 0.13).into(), ..default() });
+
+    // A broad, traversable field; structures are spaced as tactical landmarks rather than a flat arena.
+    spawn_box(&mut commands, &mut meshes, snow.clone(), Vec3::new(0.0, -0.4, 0.0), Vec3::new(260.0, 0.8, 260.0), true);
+    spawn_box(&mut commands, &mut meshes, packed_snow.clone(), Vec3::new(8.0, 0.02, 18.0), Vec3::new(9.0, 0.08, 100.0), false);
+    spawn_box(&mut commands, &mut meshes, packed_snow.clone(), Vec3::new(8.0, 0.03, -18.0), Vec3::new(9.0, 0.1, 100.0), false);
+
+    // Industrial plant: broken roofline, pipework, loading bay and exposed steel framing.
+    spawn_box(&mut commands, &mut meshes, concrete.clone(), Vec3::new(0.0, 3.0, -48.0), Vec3::new(34.0, 6.0, 2.0), true);
+    spawn_box(&mut commands, &mut meshes, concrete.clone(), Vec3::new(-16.0, 3.0, -37.0), Vec3::new(2.0, 6.0, 24.0), true);
+    spawn_box(&mut commands, &mut meshes, concrete.clone(), Vec3::new(16.0, 3.0, -37.0), Vec3::new(2.0, 6.0, 24.0), true);
+    spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(-9.0, 5.8, -39.0), Vec3::new(13.0, 0.5, 18.0), true);
+    spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(12.0, 4.5, -44.0), Vec3::new(0.5, 9.0, 0.5), true);
+    spawn_box(&mut commands, &mut meshes, dark.clone(), Vec3::new(-1.0, 1.0, -47.0), Vec3::new(2.2, 2.0, 0.2), false);
+    // Interior machinery: control benches, tanks, cable trays and a service pit.
+    for (x, z, h) in [(-11.0, -41.0, 1.4), (-5.0, -44.0, 2.0), (7.0, -40.0, 1.1), (11.0, -34.0, 1.8)] {
+        spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(x, h * 0.5, z), Vec3::new(2.0, h, 2.0), true);
+    }
+    for x in [-12.0, -4.0, 4.0, 12.0] {
+        spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(x, 3.5, -32.0), Vec3::new(0.22, 0.22, 26.0), false);
+    }
+
+    // Forward checkpoint and a separate military compound to the east.
+    spawn_box(&mut commands, &mut meshes, concrete.clone(), Vec3::new(7.0, 2.2, 20.0), Vec3::new(16.0, 4.4, 1.2), true);
+    spawn_box(&mut commands, &mut meshes, concrete.clone(), Vec3::new(0.0, 2.2, 13.0), Vec3::new(1.2, 4.4, 14.0), true);
+    spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(5.0, 5.3, 20.0), Vec3::new(0.4, 2.2, 0.4), true);
+    spawn_box(&mut commands, &mut meshes, concrete.clone(), Vec3::new(37.0, 2.0, 4.0), Vec3::new(21.0, 4.0, 18.0), true);
+    spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(37.0, 4.1, 4.0), Vec3::new(21.5, 0.3, 18.5), true);
+    for (x, z) in [(30.0, -1.0), (44.0, -1.0), (30.0, 9.0), (44.0, 9.0)] {
+        spawn_box(&mut commands, &mut meshes, dark.clone(), Vec3::new(x, 0.8, z), Vec3::new(2.0, 1.6, 1.8), true);
+    }
+
+    // Frozen reservoir, broken rail spur and a small watch platform.
+    let ice = materials.add(StandardMaterial { base_color: Color::srgb(0.31, 0.48, 0.55), metallic: 0.08, perceptual_roughness: 0.22, ..default() });
+    spawn_box(&mut commands, &mut meshes, ice, Vec3::new(-52.0, -0.03, 24.0), Vec3::new(48.0, 0.12, 34.0), false);
+    for z in [-4.0, -1.0] { spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(-42.0, 0.12, z), Vec3::new(64.0, 0.2, 0.22), false); }
+    for i in 0..22 { spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(-73.0 + i as f32 * 3.0, 0.02, -2.5), Vec3::new(0.38, 0.12, 6.0), false); }
+    for x in [-28.0, -24.0, -20.0, -16.0] { spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(x, 4.0, 37.0), Vec3::new(0.28, 8.0, 0.28), true); }
+    spawn_box(&mut commands, &mut meshes, rust.clone(), Vec3::new(-22.0, 8.0, 37.0), Vec3::new(13.0, 0.3, 13.0), true);
+
+    // Tree line built from varied trunk and tiered evergreen canopies. Deterministic layout avoids asset needs.
+    for i in 0..72 {
+        let a = i as f32 * 2.399;
+        let radius = 54.0 + (i % 7) as f32 * 5.5;
+        let x = a.cos() * radius;
+        let z = a.sin() * radius;
+        if (x.abs() < 24.0 && z < -24.0 && z > -64.0) || (x > 24.0 && x < 52.0 && z.abs() < 15.0) { continue; }
+        spawn_tree(&mut commands, &mut meshes, &mut materials, Vec3::new(x, 0.0, z), i, &pine, &rust, &snow);
+    }
+
+    // Mission markers have distinct silhouette/light and are actual interactable entities.
+    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-6.0, 0.0, -37.0), "RECOVER FIELD LOG", &warm_light);
+    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(37.0, 0.0, 4.0), "SECURE RELAY", &warm_light);
+    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-52.0, 0.0, 24.0), "TRACE THE ICE", &warm_light);
+
+    commands.spawn(DirectionalLightBundle {
+        directional_light: DirectionalLight { illuminance: 8500.0, shadows_enabled: true, ..default() },
+        transform: Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.72, -0.55, 0.0)),
+        ..default()
+    });
+    commands.spawn(PointLightBundle {
+        point_light: PointLight { intensity: 900.0, range: 16.0, color: Color::srgb(1.0, 0.64, 0.32), shadows_enabled: true, ..default() },
+        transform: Transform::from_xyz(-4.0, 3.2, -36.0), ..default()
+    });
+    commands.insert_resource(AmbientLight { color: Color::srgb(0.64, 0.76, 0.9), brightness: 180.0, ..default() });
+}
+
+fn spawn_box(commands: &mut Commands, meshes: &mut Assets<Mesh>, material: Handle<StandardMaterial>, pos: Vec3, size: Vec3, solid: bool) {
+    let mut entity = commands.spawn(PbrBundle { mesh: meshes.add(Cuboid::new(size.x, size.y, size.z)), material, transform: Transform::from_translation(pos), ..default() });
+    if solid { entity.insert((RigidBody::Fixed, Collider::cuboid(size.x * 0.5, size.y * 0.5, size.z * 0.5))); }
+}
+
+fn spawn_tree(commands: &mut Commands, meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMaterial>, p: Vec3, i: usize, pine: &Handle<StandardMaterial>, bark: &Handle<StandardMaterial>, snow: &Handle<StandardMaterial>) {
+    let height = 8.0 + (i % 5) as f32 * 1.45;
+    commands.spawn(PbrBundle { mesh: meshes.add(Cylinder::new(0.3, height * 0.52)), material: bark.clone(), transform: Transform::from_translation(p + Vec3::Y * height * 0.26), ..default() }).insert((RigidBody::Fixed, Collider::cylinder(height * 0.26, 0.28)));
+    for tier in 0..3 {
+        let h = height * (0.43 - tier as f32 * 0.075);
+        let r = height * (0.27 - tier as f32 * 0.045);
+        commands.spawn(PbrBundle { mesh: meshes.add(Cone::new(r, h)), material: pine.clone(), transform: Transform::from_translation(p + Vec3::Y * (height * (0.43 + tier as f32 * 0.18))), ..default() });
+        if tier == 0 && i % 3 == 0 {
+            commands.spawn(PbrBundle { mesh: meshes.add(Cone::new(r * 0.72, h * 0.84)), material: snow.clone(), transform: Transform::from_translation(p + Vec3::Y * (height * 0.49)), ..default() });
+        }
+    }
+}
+
+fn spawn_objective(commands: &mut Commands, meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMaterial>, p: Vec3, label: &'static str, glow: &Handle<StandardMaterial>) {
+    commands.spawn((PbrBundle { mesh: meshes.add(Cuboid::new(0.75, 1.0, 0.75)), material: glow.clone(), transform: Transform::from_translation(p + Vec3::Y * 0.55), ..default() }, Objective { label, collected: false }));
+    commands.spawn(PointLightBundle { point_light: PointLight { intensity: 220.0, range: 5.0, color: Color::srgb(1.0, 0.48, 0.14), ..default() }, transform: Transform::from_translation(p + Vec3::Y * 1.7), ..default() });
+}
+
+pub fn objective_interaction(
+    keys: Res<ButtonInput<KeyCode>>,
+    player: Query<&Transform, With<Player>>,
+    mut objectives: Query<(&Transform, &mut Objective)>,
+    mut state: ResMut<GameState>,
+) {
+    if !keys.just_pressed(KeyCode::KeyE) { return; }
+    let Ok(player) = player.get_single() else { return; };
+    for (transform, mut objective) in &mut objectives {
+        if !objective.collected && player.translation.distance(transform.translation) < 3.2 {
+            objective.collected = true;
+            state.objectives = state.objectives.saturating_add(1);
+            info!("Recovered mission evidence: {}", objective.label);
+            break;
+        }
+    }
+}
