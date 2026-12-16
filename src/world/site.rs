@@ -4,7 +4,7 @@ use bevy_rapier3d::prelude::*;
 use crate::core::{GameState, Objective, Player, WorldNoise};
 
 #[derive(Component)]
-struct SnowFlake { drift: Vec3 }
+pub(super) struct SnowFlake { drift: Vec3 }
 
 pub fn build_site(
     mut commands: Commands,

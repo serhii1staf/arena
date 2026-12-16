@@ -3,7 +3,7 @@ use bevy::prelude::*;
 use crate::core::{GameState, Objective, Player};
 
 #[derive(Component)]
-struct StatusText;
+pub(super) struct StatusText;
 
 #[derive(Component)]
 struct HintText;

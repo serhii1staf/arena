@@ -3,7 +3,7 @@ use bevy_rapier3d::prelude::*;
 use crate::{ai::Hostile, core::{GameState, Player, WorldNoise}};
 
 #[derive(Component)]
-struct PatrolRoute { origin: Vec3, phase: f32 }
+pub(super) struct PatrolRoute { origin: Vec3, phase: f32 }
 
 pub fn spawn_patrol(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: ResMut<Assets<StandardMaterial>>) {
     let coat = materials.add(StandardMaterial { base_color: Color::srgb(0.22, 0.27, 0.24), perceptual_roughness: 0.95, ..default() });

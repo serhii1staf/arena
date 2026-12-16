@@ -5,7 +5,7 @@ use crate::{core::{GameState, MainCamera, WorldNoise}, ai::Hostile};
 pub struct Rifle;
 
 #[derive(Component)]
-struct Tracer { life: Timer }
+pub(super) struct Tracer { life: Timer }
 
 pub fn spawn_rifle(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: ResMut<Assets<StandardMaterial>>, camera: Query<Entity, With<MainCamera>>, existing_rifles: Query<Entity, With<Rifle>>) {
     if !existing_rifles.is_empty() { return; }
