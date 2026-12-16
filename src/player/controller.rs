@@ -103,17 +103,49 @@ pub fn recover_stamina(time: Res<Time>, mut state: ResMut<GameState>, keys: Res<
 pub fn respawn(
     keys: Res<ButtonInput<KeyCode>>,
     mut state: ResMut<GameState>,
-    mut player: Query<(&mut Transform, &mut LookAngles), With<Player>>,
+    mut player: Query<(&mut Transform, &mut LookAngles, &mut MotionState), With<Player>>,
 ) {
     if state.health > 0.0 || !keys.just_pressed(KeyCode::Enter) { return; }
     state.health = 100.0;
     state.stamina = 100.0;
     state.ammo = 30;
     state.reserve_ammo = state.reserve_ammo.max(60);
-    if let Ok((mut transform, mut angles)) = player.get_single_mut() {
+    if let Ok((mut transform, mut angles, mut motion)) = player.get_single_mut() {
         transform.translation = Vec3::new(8.0, 1.12, 36.0);
         transform.rotation = Quat::IDENTITY;
         angles.yaw = 0.0;
         angles.pitch = 0.0;
+        motion.vertical_speed = 0.0;
+        motion.grounded = true;
+    }
+}
+
+pub fn use_medkit(keys: Res<ButtonInput<KeyCode>>, mut state: ResMut<GameState>) {
+    if !keys.just_pressed(KeyCode::KeyQ) || state.health <= 0.0 { return; }
+    let (health, medkits) = consume_medkit(state.health, state.medkits);
+    state.health = health;
+    state.medkits = medkits;
+}
+
+fn consume_medkit(health: f32, medkits: u8) -> (f32, u8) {
+    if medkits == 0 || health <= 0.0 || health >= 100.0 { return (health, medkits); }
+    ((health + 45.0).min(100.0), medkits - 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::consume_medkit;
+
+    #[test]
+    fn medkit_restores_health_and_is_consumed() {
+        assert_eq!(consume_medkit(60.0, 2), (100.0, 1));
+        assert_eq!(consume_medkit(30.0, 1), (75.0, 0));
+    }
+
+    #[test]
+    fn medkit_is_not_consumed_when_unavailable_or_unneeded() {
+        assert_eq!(consume_medkit(30.0, 0), (30.0, 0));
+        assert_eq!(consume_medkit(100.0, 1), (100.0, 1));
+        assert_eq!(consume_medkit(0.0, 1), (0.0, 1));
     }
 }

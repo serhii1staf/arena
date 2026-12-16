@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
 
-use crate::core::{GameState, Objective, Player, WorldNoise};
+use crate::core::{FieldSupply, GameState, Objective, Player, SupplyKind, WorldNoise};
 
 #[derive(Component)]
 pub(super) struct SnowFlake { drift: Vec3 }
@@ -71,6 +71,11 @@ pub fn build_site(
     spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-6.0, 0.0, -37.0), "RECOVER FIELD LOG", &warm_light);
     spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(37.0, 0.0, 4.0), "SECURE RELAY", &warm_light);
     spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-52.0, 0.0, 24.0), "TRACE THE ICE", &warm_light);
+    let supply_green = materials.add(StandardMaterial { base_color: Color::srgb(0.22, 0.31, 0.24), metallic: 0.18, perceptual_roughness: 0.82, ..default() });
+    let supply_red = materials.add(StandardMaterial { base_color: Color::srgb(0.49, 0.20, 0.14), metallic: 0.12, perceptual_roughness: 0.82, ..default() });
+    spawn_supply(&mut commands, &mut meshes, Vec3::new(10.0, 0.0, 32.0), SupplyKind::Medical, &supply_red);
+    spawn_supply(&mut commands, &mut meshes, Vec3::new(37.0, 0.0, 13.0), SupplyKind::Ammunition, &supply_green);
+    spawn_supply(&mut commands, &mut meshes, Vec3::new(-7.0, 0.0, -35.0), SupplyKind::Ammunition, &supply_green);
 
     // Lightweight local snowfall: shared mesh/material and deterministic wraparound keep the cost bounded.
     let flake_mesh = meshes.add(Sphere::new(0.025));
@@ -134,6 +139,7 @@ pub fn objective_interaction(
     keys: Res<ButtonInput<KeyCode>>,
     player: Query<&Transform, With<Player>>,
     mut objectives: Query<(&mut Transform, &mut Objective), Without<Player>>,
+    mut supplies: Query<(&mut Transform, &mut FieldSupply), Without<Objective>>,
     mut state: ResMut<GameState>,
 ) {
     if !keys.just_pressed(KeyCode::KeyE) { return; }
@@ -144,8 +150,19 @@ pub fn objective_interaction(
             transform.scale = Vec3::splat(0.001);
             state.objectives = state.objectives.saturating_add(1);
             info!("Recovered mission evidence: {}", objective.label);
-            break;
+            return;
         }
+    }
+    for (mut transform, mut supply) in &mut supplies {
+        if supply.collected || player.translation.distance(transform.translation) >= 3.2 { continue; }
+        supply.collected = true;
+        transform.scale = Vec3::splat(0.001);
+        match supply.kind {
+            SupplyKind::Ammunition => state.reserve_ammo = state.reserve_ammo.saturating_add(60),
+            SupplyKind::Medical => state.medkits = state.medkits.saturating_add(1),
+        }
+        info!("Recovered field supply: {:?}", supply.kind);
+        return;
     }
 }
 
@@ -173,4 +190,27 @@ pub fn update_snowfall(
 
 pub fn decay_noise(time: Res<Time>, mut noise: ResMut<WorldNoise>) {
     noise.loudness = (noise.loudness - 48.0 * time.delta_secs()).max(0.0);
+}
+
+fn spawn_supply(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    position: Vec3,
+    kind: SupplyKind,
+    material: &Handle<StandardMaterial>,
+) {
+    let label = match kind {
+        SupplyKind::Ammunition => "AMMO CACHE",
+        SupplyKind::Medical => "MEDICAL KIT",
+    };
+    commands.spawn((
+        PbrBundle {
+            mesh: Mesh3d(meshes.add(Cuboid::new(0.9, 0.65, 0.65))),
+            material: MeshMaterial3d(material.clone()),
+            transform: Transform::from_translation(position + Vec3::Y * 0.36),
+            ..default()
+        },
+        FieldSupply { kind, collected: false },
+        Name::new(label),
+    ));
 }

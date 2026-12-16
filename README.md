@@ -2,7 +2,7 @@
 
 A Rust-native, original first-person tactical survival project set in a remote winter exclusion zone. It uses Bevy and Rapier; it does not use or reproduce STALZONE assets, maps, names, or UI.
 
-> **Status: early playable foundation / in active development.** This repository is not yet the full production game described in the long-term brief. No claim is made about stable 60 FPS, finished character/weapon art, volumetric rendering, a Windows release, or complete game systems. The current source builds a procedural, explorable field site with looping local snowfall, a first-person controller, basic rifle hitscan, three mission interactions, patrols that react to nearby movement or gunfire, a redeploy loop, and an in-game HUD. It uses primitive/generated geometry and has no third-party content assets.
+> **Status: early playable foundation / in active development.** This repository is not yet the full production game described in the long-term brief. No claim is made about stable 60 FPS, finished character/weapon art, volumetric rendering, a Windows release, or complete game systems. The current source builds a procedural, explorable field site with looping local snowfall, a first-person controller, basic rifle hitscan, three mission interactions, patrols that react to nearby movement or gunfire, field ammunition and medical supplies, a redeploy loop, and an in-game HUD. It uses primitive/generated geometry and has no third-party content assets.
 
 ## Current controls
 
@@ -15,7 +15,8 @@ A Rust-native, original first-person tactical survival project set in a remote w
 | Space | Jump |
 | Left mouse | Fire, 30-round magazine |
 | R | Reload |
-| E | Recover nearby mission evidence |
+| E | Recover nearby mission evidence or supplies |
+| Q | Use a medkit (restores up to 45 health) |
 | Enter | Redeploy after being downed |
 | Esc | Release / recapture mouse |
 

@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::core::{GameState, Objective, Player};
+use crate::core::{FieldSupply, GameState, Objective, Player, SupplyKind};
 
 #[derive(Component)]
 pub(super) struct StatusText;
@@ -70,17 +70,19 @@ pub fn update_hud(
     state: Res<GameState>,
     player: Query<&Transform, With<Player>>,
     objectives: Query<(&Transform, &Objective)>,
+    supplies: Query<(&Transform, &FieldSupply)>,
     mut status: Query<&mut Text, (With<StatusText>, Without<HintText>)>,
     mut hint: Query<&mut Text, (With<HintText>, Without<StatusText>)>,
 ) {
     if let Ok(mut text) = status.get_single_mut() {
         let position = player.get_single().map(|t| t.translation).unwrap_or(Vec3::ZERO);
         text.0 = format!(
-            "FIELD STATUS  //  SECTOR K-17\nHEALTH  {:03.0}%     STAMINA  {:03.0}%\nRIFLE    {:02} / {:03}       EVIDENCE  {}/3\nGRID     {:05.0}  /  {:05.0}",
+            "FIELD STATUS  //  SECTOR K-17\nHEALTH  {:03.0}%     STAMINA  {:03.0}%\nRIFLE    {:02} / {:03}       MEDKIT {}\nEVIDENCE {}/3    GRID     {:05.0}  /  {:05.0}",
             state.health,
             state.stamina,
             state.ammo,
             state.reserve_ammo,
+            state.medkits,
             state.objectives,
             position.x + 130.0,
             position.z + 130.0,
@@ -98,11 +100,20 @@ pub fn update_hud(
             .find(|(transform, objective)| {
                 !objective.collected && transform.translation.distance(position) < 3.2
             })
-            .map(|(_, objective)| objective.label);
+            .map(|(_, objective)| objective.label)
+            .or_else(|| {
+                supplies.iter().find_map(|(transform, supply)| {
+                    if supply.collected || transform.translation.distance(position) >= 3.2 { return None; }
+                    Some(match supply.kind {
+                        SupplyKind::Ammunition => "AMMO CACHE (+60)",
+                        SupplyKind::Medical => "MEDICAL KIT",
+                    })
+                })
+            });
         text.0 = near
             .map(|label| format!("[ E ]  INTERACT  —  {label}"))
             .unwrap_or_else(|| {
-                "WASD move   •   SHIFT sprint   •   CTRL crouch   •   SPACE jump   •   LMB fire   •   R reload   •   E interact".into()
+                "WASD move • SHIFT sprint • CTRL crouch • SPACE jump • LMB fire • R reload • Q medkit • E interact".into()
             });
     }
 }
