@@ -23,6 +23,11 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Install Linux graphics and audio build prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libudev-dev libx11-dev libxi-dev libxcursor-dev libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev
       - name: Resolve and lock dependencies
         run: cargo generate-lockfile
       - name: Formatting
@@ -31,11 +36,11 @@ jobs:
         shell: bash
         run: |
           set +e
-          cargo test --locked 2>&1 | tee cargo-test.log
+          cargo test --locked --color never 2>&1 | tee cargo-test.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
-            grep -E 'error(\[[A-Z0-9]+\])?:|^error|[[:space:]]--> |^[[:space:]]*(note|help):|panicked at|FAILED|failures:|test result:|assertion failed|could not compile|signal:|exited with' cargo-test.log | head -n 80 | while IFS= read -r line; do
-              echo "::error title=Rust test diagnostic::$line"
+            tail -n 60 cargo-test.log | sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' | while IFS= read -r line; do
+              echo "::error title=Rust test failure detail::$line"
             done
           fi
           exit "$result"
