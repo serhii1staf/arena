@@ -41,7 +41,7 @@ Windows x64 can be built with the MSVC toolchain:
 cargo build --release --target x86_64-pc-windows-msvc
 ```
 
-The executable is written to `target/release/whiteout-protocol.exe` (the release build uses the Windows GUI subsystem, so it opens without a console window). The hosted CI workflow resolves dependencies, generates `Cargo.lock`, tests/lints the Rust project, builds Windows x64 Release, and stores the generated lockfile in this active branch after a passing push build. This workspace lacks a local Rust toolchain, so local launch and profiling are not available here.
+The executable is written to `target/release/whiteout-protocol.exe` (the release build uses the Windows GUI subsystem, so it opens without a console window). `Cargo.lock` is checked in. Hosted CI runs formatting, unit tests and Clippy, then builds a Windows x64 Release executable; the Windows artifact is also attached to alpha releases. CI has passed for this prototype, but performance profiling on a named target PC remains outstanding. This workspace has no local Rust toolchain, so local launch and profiling are not available here.
 
 ## Repository map
 
