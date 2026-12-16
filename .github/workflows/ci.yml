@@ -11,12 +11,8 @@ permissions:
 
 jobs:
   check:
-    name: Test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
+    name: Test and lint (Linux)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -24,7 +20,6 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Install Linux graphics and audio build prerequisites
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libasound2-dev libudev-dev libx11-dev libxi-dev libxcursor-dev libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev
@@ -46,11 +41,20 @@ jobs:
           exit "$result"
       - name: Lint
         run: cargo clippy --all-targets --locked
-      - name: Windows x64 release build
-        if: runner.os == 'Windows'
+
+  windows-release:
+    name: Build Windows x64 release
+    runs-on: windows-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Resolve and lock dependencies
+        run: cargo generate-lockfile
+      - name: Build native Windows executable
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
       - name: Upload Windows executable
-        if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: whiteout-protocol-windows-x64
