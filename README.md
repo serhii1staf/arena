@@ -2,7 +2,9 @@
 
 A Rust-native, original first-person tactical survival project set in a remote winter exclusion zone. It uses Bevy and Rapier; it does not use or reproduce STALZONE assets, maps, names, or UI.
 
-> **Status: early playable foundation / in active development.** This repository is not yet the full production game described in the long-term brief. No claim is made about stable 60 FPS, finished character/weapon art, volumetric rendering, a Windows release, or complete game systems. The current source builds a procedural, explorable field site with looping local snowfall, a first-person controller, basic rifle hitscan, three mission interactions, patrols that react to nearby movement or gunfire, field ammunition and medical supplies, a redeploy loop, and an in-game HUD. It uses primitive/generated geometry and has no third-party content assets.
+> **Status: early playable alpha / in active development.** This is not yet the full production game in the long-term brief. A native Windows x64 alpha executable is published below; no claim is made about stable 60 FPS, finished character/weapon art, volumetric rendering, or complete game systems. The game currently includes an explorable procedural winter field site, local snowfall, first-person movement, rifle hitscan and smoothly blended ADS, three evidence objectives, patrols that react to nearby movement or gunfire, ammunition/medical pickups, a medkit/redeploy loop, and a HUD. Environment and weapon visuals remain blockout-quality generated geometry; no third-party game assets are included.
+
+**Windows alpha:** [Download WHITEOUT PROTOCOL v0.1.0-alpha.1](https://github.com/serhii1staf/arena/releases/tag/v0.1.0-alpha.1).
 
 ## Current controls
 
@@ -39,7 +41,7 @@ Windows x64 can be built with the MSVC toolchain:
 cargo build --release --target x86_64-pc-windows-msvc
 ```
 
-The executable is written to `target/release/whiteout-protocol.exe` (the release build uses the Windows GUI subsystem, so it opens without a console window). Cargo resolves the dependency graph and writes `Cargo.lock` on the first build; this sandbox has no Rust toolchain installed, so a verified lockfile and local build could not be generated here. The CI workflow resolves and tests the project on hosted runners.
+The executable is written to `target/release/whiteout-protocol.exe` (the release build uses the Windows GUI subsystem, so it opens without a console window). The hosted CI workflow resolves dependencies, generates `Cargo.lock`, tests/lints the Rust project, builds Windows x64 Release, and stores the generated lockfile in this active branch after a passing push build. This workspace lacks a local Rust toolchain, so local launch and profiling are not available here.
 
 ## Repository map
 

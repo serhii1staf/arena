@@ -12,7 +12,7 @@ pub(super) struct HintText;
 
 #[cfg(debug_assertions)]
 #[derive(Component)]
-struct DevStats;
+pub(super) struct DevStats;
 
 pub fn spawn_hud(mut commands: Commands) {
     commands.spawn((Camera2d, Camera {
