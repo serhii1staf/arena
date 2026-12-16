@@ -70,7 +70,7 @@ pub fn move_player(
         controller.translation = Some(Vec3::ZERO);
         return;
     }
-    let dt = time.delta_seconds().min(0.05);
+    let dt = time.delta_secs().min(0.05);
     let mut input = Vec3::ZERO;
     if keys.pressed(KeyCode::KeyW) { input.z -= 1.0; }
     if keys.pressed(KeyCode::KeyS) { input.z += 1.0; }
@@ -97,7 +97,7 @@ pub fn move_player(
 }
 
 pub fn recover_stamina(time: Res<Time>, mut state: ResMut<GameState>, keys: Res<ButtonInput<KeyCode>>) {
-    if !keys.pressed(KeyCode::ShiftLeft) { state.stamina = (state.stamina + 13.0 * time.delta_seconds()).min(100.0); }
+    if !keys.pressed(KeyCode::ShiftLeft) { state.stamina = (state.stamina + 13.0 * time.delta_secs()).min(100.0); }
 }
 
 pub fn respawn(

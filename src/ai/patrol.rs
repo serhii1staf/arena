@@ -39,32 +39,32 @@ pub fn think(
         let noise_distance = transform.translation.distance(noise.position);
         let heard_shot = noise.loudness > noise_distance * 0.9;
         if distance < 32.0 {
-            hostile.alert = (hostile.alert + time.delta_seconds() * 1.7).min(1.0);
+            hostile.alert = (hostile.alert + time.delta_secs() * 1.7).min(1.0);
             hostile.last_known_position = target;
         } else if heard_shot {
-            hostile.alert = (hostile.alert + time.delta_seconds() * 1.25).min(1.0);
+            hostile.alert = (hostile.alert + time.delta_secs() * 1.25).min(1.0);
             hostile.last_known_position = noise.position;
         } else {
-            hostile.alert = (hostile.alert - time.delta_seconds() * 0.2).max(0.0);
+            hostile.alert = (hostile.alert - time.delta_secs() * 0.2).max(0.0);
         }
         if hostile.alert > 0.45 {
             let goal = if distance < 32.0 { target } else { hostile.last_known_position };
             let to_goal = goal - transform.translation;
             if to_goal.length() > 3.0 {
                 let direction = to_goal.normalize_or_zero();
-                transform.translation += direction * (1.1 + hostile.alert * 1.2) * time.delta_seconds();
+                transform.translation += direction * (1.1 + hostile.alert * 1.2) * time.delta_secs();
                 transform.look_at(goal, Vec3::Y);
             }
         } else {
-            let t = time.elapsed_seconds() * 0.22 + route.phase;
+            let t = time.elapsed_secs() * 0.22 + route.phase;
             let goal = route.origin + Vec3::new(t.sin() * 4.0, 0.0, (t * 0.7).cos() * 3.0);
             let direction = (goal - transform.translation).normalize_or_zero();
-            transform.translation += direction * 0.55 * time.delta_seconds();
+            transform.translation += direction * 0.55 * time.delta_secs();
             if direction.length_squared() > 0.01 { transform.look_at(goal, Vec3::Y); }
         }
         // Close range pressure is deliberately readable and low-frequency; cover and distance matter.
         if distance < 8.0 && hostile.alert > 0.8 {
-            state.health = (state.health - 3.0 * time.delta_seconds()).max(0.0);
+            state.health = (state.health - 3.0 * time.delta_secs()).max(0.0);
         }
     }
 }

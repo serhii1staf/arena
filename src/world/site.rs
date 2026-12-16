@@ -155,8 +155,8 @@ pub fn update_snowfall(
     mut flakes: Query<(&mut Transform, &SnowFlake)>,
 ) {
     let Ok(player) = player.get_single() else { return; };
-    let dt = time.delta_seconds().min(0.05);
-    let wind = (time.elapsed_seconds() * 0.12).sin() * 1.6;
+    let dt = time.delta_secs().min(0.05);
+    let wind = (time.elapsed_secs() * 0.12).sin() * 1.6;
     for (mut transform, flake) in &mut flakes {
         transform.translation += (flake.drift + Vec3::X * wind) * dt;
         let offset = transform.translation - player.translation;
@@ -172,5 +172,5 @@ pub fn update_snowfall(
 }
 
 pub fn decay_noise(time: Res<Time>, mut noise: ResMut<WorldNoise>) {
-    noise.loudness = (noise.loudness - 48.0 * time.delta_seconds()).max(0.0);
+    noise.loudness = (noise.loudness - 48.0 * time.delta_secs()).max(0.0);
 }
