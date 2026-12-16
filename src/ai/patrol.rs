@@ -17,9 +17,9 @@ pub fn spawn_patrol(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mu
             Collider::capsule_y(0.8, 0.32),
         ));
         entity.with_children(|parent| {
-            parent.spawn(PbrBundle { mesh: meshes.add(Capsule3d::new(0.34, 0.9)), material: coat.clone(), transform: Transform::from_xyz(0.0, 0.73, 0.0), ..default() });
-            parent.spawn(PbrBundle { mesh: meshes.add(Sphere::new(0.25)), material: armor.clone(), transform: Transform::from_xyz(0.0, 1.48, 0.0), ..default() });
-            parent.spawn(PbrBundle { mesh: meshes.add(Cuboid::new(0.12, 0.13, 0.72)), material: armor.clone(), transform: Transform::from_xyz(0.36, 1.12, -0.3), ..default() });
+            parent.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Capsule3d::new(0.34, 0.9))), material: MeshMaterial3d(coat.clone()), transform: Transform::from_xyz(0.0, 0.73, 0.0), ..default() });
+            parent.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Sphere::new(0.25))), material: MeshMaterial3d(armor.clone()), transform: Transform::from_xyz(0.0, 1.48, 0.0), ..default() });
+            parent.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Cuboid::new(0.12, 0.13, 0.72))), material: MeshMaterial3d(armor.clone()), transform: Transform::from_xyz(0.36, 1.12, -0.3), ..default() });
         });
     }
 }

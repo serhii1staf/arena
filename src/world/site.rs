@@ -86,8 +86,8 @@ pub fn build_site(
         let y = 3.0 + (seed * 0.73).sin().abs() * 17.0;
         commands.spawn((
             PbrBundle {
-                mesh: flake_mesh.clone(),
-                material: flake_material.clone(),
+                mesh: Mesh3d(flake_mesh.clone()),
+                material: MeshMaterial3d(flake_material.clone()),
                 transform: Transform::from_xyz(8.0 + x, y, 36.0 + z),
                 ..default()
             },
@@ -108,25 +108,25 @@ pub fn build_site(
 }
 
 fn spawn_box(commands: &mut Commands, meshes: &mut Assets<Mesh>, material: Handle<StandardMaterial>, pos: Vec3, size: Vec3, solid: bool) {
-    let mut entity = commands.spawn(PbrBundle { mesh: meshes.add(Cuboid::new(size.x, size.y, size.z)), material, transform: Transform::from_translation(pos), ..default() });
+    let mut entity = commands.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Cuboid::new(size.x, size.y, size.z))), material: MeshMaterial3d(material), transform: Transform::from_translation(pos), ..default() });
     if solid { entity.insert((RigidBody::Fixed, Collider::cuboid(size.x * 0.5, size.y * 0.5, size.z * 0.5))); }
 }
 
 fn spawn_tree(commands: &mut Commands, meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMaterial>, p: Vec3, i: usize, pine: &Handle<StandardMaterial>, bark: &Handle<StandardMaterial>, snow: &Handle<StandardMaterial>) {
     let height = 8.0 + (i % 5) as f32 * 1.45;
-    commands.spawn(PbrBundle { mesh: meshes.add(Cylinder::new(0.3, height * 0.52)), material: bark.clone(), transform: Transform::from_translation(p + Vec3::Y * height * 0.26), ..default() }).insert((RigidBody::Fixed, Collider::cylinder(height * 0.26, 0.28)));
+    commands.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Cylinder::new(0.3, height * 0.52))), material: MeshMaterial3d(bark.clone()), transform: Transform::from_translation(p + Vec3::Y * height * 0.26), ..default() }).insert((RigidBody::Fixed, Collider::cylinder(height * 0.26, 0.28)));
     for tier in 0..3 {
         let h = height * (0.43 - tier as f32 * 0.075);
         let r = height * (0.27 - tier as f32 * 0.045);
-        commands.spawn(PbrBundle { mesh: meshes.add(Cone::new(r, h)), material: pine.clone(), transform: Transform::from_translation(p + Vec3::Y * (height * (0.43 + tier as f32 * 0.18))), ..default() });
+        commands.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Cone::new(r, h))), material: MeshMaterial3d(pine.clone()), transform: Transform::from_translation(p + Vec3::Y * (height * (0.43 + tier as f32 * 0.18))), ..default() });
         if tier == 0 && i % 3 == 0 {
-            commands.spawn(PbrBundle { mesh: meshes.add(Cone::new(r * 0.72, h * 0.84)), material: snow.clone(), transform: Transform::from_translation(p + Vec3::Y * (height * 0.49)), ..default() });
+            commands.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Cone::new(r * 0.72, h * 0.84))), material: MeshMaterial3d(snow.clone()), transform: Transform::from_translation(p + Vec3::Y * (height * 0.49)), ..default() });
         }
     }
 }
 
 fn spawn_objective(commands: &mut Commands, meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMaterial>, p: Vec3, label: &'static str, glow: &Handle<StandardMaterial>) {
-    commands.spawn((PbrBundle { mesh: meshes.add(Cuboid::new(0.75, 1.0, 0.75)), material: glow.clone(), transform: Transform::from_translation(p + Vec3::Y * 0.55), ..default() }, Objective { label, collected: false }));
+    commands.spawn((PbrBundle { mesh: Mesh3d(meshes.add(Cuboid::new(0.75, 1.0, 0.75))), material: MeshMaterial3d(glow.clone()), transform: Transform::from_translation(p + Vec3::Y * 0.55), ..default() }, Objective { label, collected: false }));
     commands.spawn(PointLightBundle { point_light: PointLight { intensity: 220.0, range: 5.0, color: Color::srgb(1.0, 0.48, 0.14), ..default() }, transform: Transform::from_translation(p + Vec3::Y * 1.7), ..default() });
 }
 

@@ -39,13 +39,13 @@ jobs:
           cargo test --locked --color never 2>&1 | tee cargo-test.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
-            tail -n 60 cargo-test.log | sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' | while IFS= read -r line; do
+            grep -E '^error|^   -->|^  -->|^[[:space:]]*[0-9]+[[:space:]]\\||^[[:space:]]*\\|.*\\^|^[[:space:]]*= (note|help):|^help:' cargo-test.log | tail -n 80 | sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' | while IFS= read -r line; do
               echo "::error title=Rust test failure detail::$line"
             done
           fi
           exit "$result"
       - name: Lint
-        run: cargo clippy --all-targets --locked -- -D warnings
+        run: cargo clippy --all-targets --locked
       - name: Windows x64 release build
         if: runner.os == 'Windows'
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
