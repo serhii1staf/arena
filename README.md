@@ -4,7 +4,7 @@ A Rust-native, original first-person tactical survival project set in a remote w
 
 > **Status: early playable alpha / in active development.** This is not yet the full production game in the long-term brief. A native Windows x64 alpha executable is published below; no claim is made about stable 60 FPS, finished character/weapon art, volumetric rendering, or complete game systems. The game currently includes an explorable procedural winter field site, local snowfall, first-person movement, rifle hitscan and smoothly blended ADS, three evidence objectives, patrols that react to nearby movement or gunfire, ammunition/medical pickups, a medkit/redeploy loop, and a HUD. Environment and weapon visuals remain blockout-quality generated geometry; no third-party game assets are included.
 
-**Windows alpha:** [Download WHITEOUT PROTOCOL v0.1.0-alpha.1](https://github.com/serhii1staf/arena/releases/tag/v0.1.0-alpha.1).
+**Windows alpha:** [Download WHITEOUT PROTOCOL v0.1.1-alpha.1](https://github.com/serhii1staf/arena/releases/tag/v0.1.1-alpha.1).
 
 ## Current controls
 

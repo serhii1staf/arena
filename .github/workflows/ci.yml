@@ -19,6 +19,11 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Detect whether the checkout already has a committed lockfile
+        id: lockfile
+        shell: bash
+        run: |
+          if [ -f Cargo.lock ]; then echo "committed=true" >> "$GITHUB_OUTPUT"; else echo "committed=false" >> "$GITHUB_OUTPUT"; fi
       - name: Install Linux graphics and audio build prerequisites
         run: |
           sudo apt-get update
@@ -42,11 +47,10 @@ jobs:
       - name: Lint
         run: cargo clippy --all-targets --locked
       - name: Commit generated Cargo.lock on active-branch pushes
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/arena/')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/arena/') && steps.lockfile.outputs.committed == 'false'
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f Cargo.lock ]; then exit 0; fi
           cp Cargo.lock /tmp/whiteout-Cargo.lock
           cp Cargo.toml /tmp/whiteout-Cargo.toml
           git fetch origin "${GITHUB_REF_NAME}"

@@ -13,6 +13,7 @@
 | AI | three patrols, proximity alert, basic pursuit and gunshot investigation | navigation meshes, occluded perception/sound stimuli, cover and tactical states |
 | UI | status, ammo, medkits, evidence, supply prompts and contextual hint | front-end, inventory/equipment, settings, localization |
 | Physics | Rapier fixed world colliders and kinematic controllers | doors, interactable rigid bodies, breakables, performance budgets |
+| Diagnostics | debug-build FPS, frame time, player coordinates and basic health/ammo status | CPU/GPU utilization, memory, body/entity counts and streamed-sector telemetry |
 
 ## Simulation and future multiplayer
 
