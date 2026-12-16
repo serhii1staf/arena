@@ -15,4 +15,5 @@ impl Plugin for AiPlugin {
 pub struct Hostile {
     pub health: f32,
     pub alert: f32,
+    pub last_known_position: Vec3,
 }

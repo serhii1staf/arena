@@ -1,7 +1,10 @@
 use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
 
-use crate::core::{GameState, Objective, Player};
+use crate::core::{GameState, Objective, Player, WorldNoise};
+
+#[derive(Component)]
+struct SnowFlake { drift: Vec3 }
 
 pub fn build_site(
     mut commands: Commands,
@@ -69,6 +72,29 @@ pub fn build_site(
     spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(37.0, 0.0, 4.0), "SECURE RELAY", &warm_light);
     spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-52.0, 0.0, 24.0), "TRACE THE ICE", &warm_light);
 
+    // Lightweight local snowfall: shared mesh/material and deterministic wraparound keep the cost bounded.
+    let flake_mesh = meshes.add(Sphere::new(0.025));
+    let flake_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.9, 0.96, 1.0),
+        emissive: Color::srgb(0.22, 0.27, 0.3).into(),
+        ..default()
+    });
+    for i in 0..180 {
+        let seed = i as f32;
+        let x = (seed * 12.9898).sin() * 30.0;
+        let z = (seed * 4.1414).cos() * 30.0;
+        let y = 3.0 + (seed * 0.73).sin().abs() * 17.0;
+        commands.spawn((
+            PbrBundle {
+                mesh: flake_mesh.clone(),
+                material: flake_material.clone(),
+                transform: Transform::from_xyz(8.0 + x, y, 36.0 + z),
+                ..default()
+            },
+            SnowFlake { drift: Vec3::new(0.5 + (seed * 0.31).sin(), -2.2 - (seed * 0.17).cos().abs(), 0.25) },
+        ));
+    }
+
     commands.spawn(DirectionalLightBundle {
         directional_light: DirectionalLight { illuminance: 8500.0, shadows_enabled: true, ..default() },
         transform: Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.72, -0.55, 0.0)),
@@ -107,7 +133,7 @@ fn spawn_objective(commands: &mut Commands, meshes: &mut Assets<Mesh>, materials
 pub fn objective_interaction(
     keys: Res<ButtonInput<KeyCode>>,
     player: Query<&Transform, With<Player>>,
-    mut objectives: Query<(&Transform, &mut Objective)>,
+    mut objectives: Query<(&mut Transform, &mut Objective)>,
     mut state: ResMut<GameState>,
 ) {
     if !keys.just_pressed(KeyCode::KeyE) { return; }
@@ -115,9 +141,36 @@ pub fn objective_interaction(
     for (transform, mut objective) in &mut objectives {
         if !objective.collected && player.translation.distance(transform.translation) < 3.2 {
             objective.collected = true;
+            transform.scale = Vec3::splat(0.001);
             state.objectives = state.objectives.saturating_add(1);
             info!("Recovered mission evidence: {}", objective.label);
             break;
         }
     }
+}
+
+pub fn update_snowfall(
+    time: Res<Time>,
+    player: Query<&Transform, With<Player>>,
+    mut flakes: Query<(&mut Transform, &SnowFlake)>,
+) {
+    let Ok(player) = player.get_single() else { return; };
+    let dt = time.delta_seconds().min(0.05);
+    let wind = (time.elapsed_seconds() * 0.12).sin() * 1.6;
+    for (mut transform, flake) in &mut flakes {
+        transform.translation += (flake.drift + Vec3::X * wind) * dt;
+        let offset = transform.translation - player.translation;
+        if transform.translation.y < player.translation.y - 0.8 || offset.x.abs() > 38.0 || offset.z.abs() > 38.0 {
+            let seed = transform.translation.x * 12.9898 + transform.translation.z * 4.1414;
+            transform.translation = player.translation + Vec3::new(
+                (seed * 1.7).sin() * 32.0,
+                12.0 + (seed * 0.73).sin().abs() * 13.0,
+                (seed * 2.3).cos() * 32.0,
+            );
+        }
+    }
+}
+
+pub fn decay_noise(time: Res<Time>, mut noise: ResMut<WorldNoise>) {
+    noise.loudness = (noise.loudness - 48.0 * time.delta_seconds()).max(0.0);
 }

@@ -66,6 +66,10 @@ pub fn move_player(
     mut state: ResMut<GameState>,
 ) {
     let Ok((transform, mut controller, mut motion)) = query.get_single_mut() else { return; };
+    if state.health <= 0.0 {
+        controller.translation = Some(Vec3::ZERO);
+        return;
+    }
     let dt = time.delta_seconds().min(0.05);
     let mut input = Vec3::ZERO;
     if keys.pressed(KeyCode::KeyW) { input.z -= 1.0; }
@@ -94,4 +98,22 @@ pub fn move_player(
 
 pub fn recover_stamina(time: Res<Time>, mut state: ResMut<GameState>, keys: Res<ButtonInput<KeyCode>>) {
     if !keys.pressed(KeyCode::ShiftLeft) { state.stamina = (state.stamina + 13.0 * time.delta_seconds()).min(100.0); }
+}
+
+pub fn respawn(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut state: ResMut<GameState>,
+    mut player: Query<(&mut Transform, &mut LookAngles), With<Player>>,
+) {
+    if state.health > 0.0 || !keys.just_pressed(KeyCode::Enter) { return; }
+    state.health = 100.0;
+    state.stamina = 100.0;
+    state.ammo = 30;
+    state.reserve_ammo = state.reserve_ammo.max(60);
+    if let Ok((mut transform, mut angles)) = player.get_single_mut() {
+        transform.translation = Vec3::new(8.0, 1.12, 36.0);
+        transform.rotation = Quat::IDENTITY;
+        angles.yaw = 0.0;
+        angles.pitch = 0.0;
+    }
 }

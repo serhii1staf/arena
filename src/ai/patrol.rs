@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
-use crate::{ai::Hostile, core::{GameState, Player}};
+use crate::{ai::Hostile, core::{GameState, Player, WorldNoise}};
 
 #[derive(Component)]
 struct PatrolRoute { origin: Vec3, phase: f32 }
@@ -10,7 +10,7 @@ pub fn spawn_patrol(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mu
     let armor = materials.add(StandardMaterial { base_color: Color::srgb(0.12, 0.16, 0.16), metallic: 0.15, perceptual_roughness: 0.82, ..default() });
     for (index, position) in [Vec3::new(25.0, 1.0, -10.0), Vec3::new(-18.0, 1.0, -60.0), Vec3::new(52.0, 1.0, 16.0)].into_iter().enumerate() {
         let mut entity = commands.spawn((
-            Hostile { health: 100.0, alert: 0.0 },
+            Hostile { health: 100.0, alert: 0.0, last_known_position: position },
             PatrolRoute { origin: position, phase: index as f32 * 2.1 },
             Transform::from_translation(position), GlobalTransform::default(),
             RigidBody::KinematicPositionBased,
@@ -29,19 +29,33 @@ pub fn think(
     mut hostiles: Query<(&mut Transform, &mut Hostile, &PatrolRoute)>,
     player: Query<&Transform, With<Player>>,
     mut state: ResMut<GameState>,
+    noise: Res<WorldNoise>,
 ) {
     let player_pos = player.get_single().ok().map(|t| t.translation);
     for (mut transform, mut hostile, route) in &mut hostiles {
         if hostile.health <= 0.0 { transform.scale = Vec3::splat(0.001); continue; }
         let Some(target) = player_pos else { continue; };
         let distance = transform.translation.distance(target);
-        if distance < 32.0 { hostile.alert = (hostile.alert + time.delta_seconds() * 1.7).min(1.0); }
-        else { hostile.alert = (hostile.alert - time.delta_seconds() * 0.2).max(0.0); }
-        if hostile.alert > 0.45 && distance > 7.0 {
-            let direction = (target - transform.translation).normalize_or_zero();
-            transform.translation += direction * (1.1 + hostile.alert * 1.2) * time.delta_seconds();
-transform.look_at(target, Vec3::Y);
-        } else if hostile.alert <= 0.45 {
+        let noise_distance = transform.translation.distance(noise.position);
+        let heard_shot = noise.loudness > noise_distance * 0.9;
+        if distance < 32.0 {
+            hostile.alert = (hostile.alert + time.delta_seconds() * 1.7).min(1.0);
+            hostile.last_known_position = target;
+        } else if heard_shot {
+            hostile.alert = (hostile.alert + time.delta_seconds() * 1.25).min(1.0);
+            hostile.last_known_position = noise.position;
+        } else {
+            hostile.alert = (hostile.alert - time.delta_seconds() * 0.2).max(0.0);
+        }
+        if hostile.alert > 0.45 {
+            let goal = if distance < 32.0 { target } else { hostile.last_known_position };
+            let to_goal = goal - transform.translation;
+            if to_goal.length() > 3.0 {
+                let direction = to_goal.normalize_or_zero();
+                transform.translation += direction * (1.1 + hostile.alert * 1.2) * time.delta_seconds();
+                transform.look_at(goal, Vec3::Y);
+            }
+        } else {
             let t = time.elapsed_seconds() * 0.22 + route.phase;
             let goal = route.origin + Vec3::new(t.sin() * 4.0, 0.0, (t * 0.7).cos() * 3.0);
             let direction = (goal - transform.translation).normalize_or_zero();

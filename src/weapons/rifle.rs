@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use crate::{core::{GameState, MainCamera}, ai::Hostile};
+use crate::{core::{GameState, MainCamera, WorldNoise}, ai::Hostile};
 
 #[derive(Component)]
 pub struct Rifle;
@@ -23,16 +23,19 @@ pub fn fire(
     mut commands: Commands,
     buttons: Res<ButtonInput<MouseButton>>,
     mut state: ResMut<GameState>,
+    mut noise: ResMut<WorldNoise>,
     camera: Query<&GlobalTransform, With<MainCamera>>,
     mut hostiles: Query<(Entity, &GlobalTransform, &mut Hostile)>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    if !buttons.just_pressed(MouseButton::Left) || state.ammo == 0 { return; }
+    if !buttons.just_pressed(MouseButton::Left) || state.ammo == 0 || state.health <= 0.0 { return; }
     let Ok(camera) = camera.get_single() else { return; };
     let origin = camera.translation();
     let direction = camera.forward();
     state.ammo -= 1;
+    noise.position = origin;
+    noise.loudness = 105.0;
 
     // Deterministic hitscan against the nearest target close to the aim ray; suitable for a local field build.
     let mut hit: Option<(Entity, f32)> = None;
@@ -57,11 +60,35 @@ pub fn fire(
 }
 
 pub fn reload(keys: Res<ButtonInput<KeyCode>>, mut state: ResMut<GameState>) {
-    if keys.just_pressed(KeyCode::KeyR) && state.ammo < 30 && state.reserve_ammo > 0 {
-        let need = 30 - state.ammo;
-        let loaded = need.min(state.reserve_ammo);
-        state.ammo += loaded;
-        state.reserve_ammo -= loaded;
+    if state.health > 0.0 && keys.just_pressed(KeyCode::KeyR) {
+        let (ammo, reserve) = reload_magazine(state.ammo, state.reserve_ammo, 30);
+        state.ammo = ammo;
+        state.reserve_ammo = reserve;
+    }
+}
+
+fn reload_magazine(ammo: u32, reserve: u32, capacity: u32) -> (u32, u32) {
+    let loaded = capacity.saturating_sub(ammo).min(reserve);
+    (ammo + loaded, reserve - loaded)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reload_magazine;
+
+    #[test]
+    fn reload_fills_magazine_and_preserves_unspent_reserve() {
+        assert_eq!(reload_magazine(8, 90, 30), (30, 68));
+    }
+
+    #[test]
+    fn reload_uses_only_remaining_rounds_when_reserve_is_low() {
+        assert_eq!(reload_magazine(4, 7, 30), (11, 0));
+    }
+
+    #[test]
+    fn reload_does_not_overfill_or_consume_ammo_when_already_full() {
+        assert_eq!(reload_magazine(30, 7, 30), (30, 7));
     }
 }
 

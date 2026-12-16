@@ -25,6 +25,12 @@ impl Default for GameState {
     }
 }
 
+#[derive(Resource, Default)]
+pub struct WorldNoise {
+    pub position: Vec3,
+    pub loudness: f32,
+}
+
 #[derive(Component)]
 pub struct Player;
 

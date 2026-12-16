@@ -34,3 +34,11 @@ jobs:
       - name: Windows x64 release build
         if: runner.os == 'Windows'
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Upload Windows executable
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: whiteout-protocol-windows-x64
+          path: target/x86_64-pc-windows-msvc/release/whiteout-protocol.exe
+          if-no-files-found: error
+          retention-days: 14

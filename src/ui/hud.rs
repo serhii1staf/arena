@@ -53,6 +53,10 @@ pub fn update_hud(
         );
     }
     if let Ok(mut text) = hint.get_single_mut() {
+        if state.health <= 0.0 {
+            text.sections[0].value = "CASUALTY  —  PRESS ENTER TO REDEPLOY AT THE CHECKPOINT".into();
+            return;
+        }
         let position = player.get_single().map(|t| t.translation).unwrap_or(Vec3::ZERO);
         let near = objectives.iter().find(|(transform, objective)| !objective.collected && transform.translation.distance(position) < 3.2).map(|(_, o)| o.label);
         text.sections[0].value = near.map(|label| format!("[ E ]  INTERACT  —  {label}")).unwrap_or_else(|| "WASD move   •   SHIFT sprint   •   CTRL crouch   •   SPACE vault   •   LMB fire   •   R reload   •   E interact".into());
