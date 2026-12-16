@@ -1,10 +1,11 @@
-# WHITEOUT PROTOCOL v0.1.1-alpha.1
+# WHITEOUT PROTOCOL v0.1.2-alpha.1
 
 **Status:** early native gameplay alpha / field prototype. This is still not the feature-complete tactical shooter described in the long-term roadmap.
 
 ## Included in this build
 
-- Native Windows x64 executable built in Release mode with Bevy 0.15 and Rapier.
+- Native Windows x64 executable built in Release mode with Bevy 0.15 and Rapier; the Rust/MSVC C runtime is linked statically to avoid requiring a separate Visual C++ runtime installation.
+- Fatal Rust panics on Windows are written to `%LOCALAPPDATA%\\WHITEOUTPROTOCOL\\crash.log` and shown in a Windows error dialog.
 - A code-generated winter field site with industrial and military landmarks, rail spur, frozen basin, tree belt, weather-station cabin interior and observation-tower details.
 - First-person mouse look and movement, sprint stamina, jump and crouch-speed movement.
 - A grouped procedural rifle with smoothly blended right-mouse ADS/FOV, local hitscan, magazine/reload, and short-lived tracer effects.
