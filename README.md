@@ -14,6 +14,7 @@ A Rust-native, original first-person tactical survival project set in a remote w
 | Left Ctrl | Crouch movement speed |
 | Space | Jump |
 | Left mouse | Fire, 30-round magazine |
+| Right mouse | Smoothly aim down sights (reduced field of view) |
 | R | Reload |
 | E | Recover nearby mission evidence or supplies |
 | Q | Use a medkit (restores up to 45 health) |

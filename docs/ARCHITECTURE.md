@@ -9,7 +9,7 @@
 | Core | shared run state, plugin wiring | simulation clock, save/profile interfaces |
 | World | deterministic, code-generated landmark site and bounded local snowfall | streamed sectors, authored modular environment, snow surface data |
 | Player | captured mouse, yaw/pitch, movement, sprint stamina, medkit use and redeploy | robust movement state machine, lean/prone/vault, input settings, animation graph |
-| Weapons | one procedural rifle, magazine/reload, local hitscan | data-driven weapons, recoil/ADS, attachments, ballistics, replication events |
+| Weapons | procedural rifle, magazine/reload, local hitscan, smoothed ADS/FOV | data-driven weapons, recoil, attachments, ballistics, replication events |
 | AI | three patrols, proximity alert, basic pursuit and gunshot investigation | navigation meshes, occluded perception/sound stimuli, cover and tactical states |
 | UI | status, ammo, medkits, evidence, supply prompts and contextual hint | front-end, inventory/equipment, settings, localization |
 | Physics | Rapier fixed world colliders and kinematic controllers | doors, interactable rigid bodies, breakables, performance budgets |

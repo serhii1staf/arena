@@ -1,5 +1,6 @@
 use bevy::prelude::*;
-use crate::{core::{GameState, MainCamera, WorldNoise}, ai::Hostile};
+
+use crate::{ai::Hostile, core::{GameState, MainCamera, WorldNoise}};
 
 #[derive(Component)]
 pub struct Rifle;
@@ -7,16 +8,74 @@ pub struct Rifle;
 #[derive(Component)]
 pub(super) struct Tracer { life: Timer }
 
-pub fn spawn_rifle(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: ResMut<Assets<StandardMaterial>>, camera: Query<Entity, With<MainCamera>>, existing_rifles: Query<Entity, With<Rifle>>) {
+pub fn spawn_rifle(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    camera: Query<Entity, With<MainCamera>>,
+    existing_rifles: Query<Entity, With<Rifle>>,
+) {
     if !existing_rifles.is_empty() { return; }
     let Ok(camera) = camera.get_single() else { return; };
-    let metal = materials.add(StandardMaterial { base_color: Color::srgb(0.10, 0.13, 0.14), metallic: 0.68, perceptual_roughness: 0.34, ..default() });
-    let polymer = materials.add(StandardMaterial { base_color: Color::srgb(0.17, 0.19, 0.17), perceptual_roughness: 0.88, ..default() });
-    commands.entity(camera).with_children(|parent| {
-        parent.spawn((PbrBundle { mesh: Mesh3d(meshes.add(Cuboid::new(0.16, 0.17, 0.62))), material: MeshMaterial3d(metal.clone()), transform: Transform::from_xyz(0.27, -0.25, -0.55), ..default() }, Rifle));
-        parent.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Cuboid::new(0.09, 0.12, 0.31))), material: MeshMaterial3d(polymer.clone()), transform: Transform::from_xyz(0.27, -0.36, -0.38), ..default() });
-        parent.spawn(PbrBundle { mesh: Mesh3d(meshes.add(Cylinder::new(0.035, 0.44))), material: MeshMaterial3d(metal), transform: Transform::from_xyz(0.27, -0.235, -0.95).with_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)), ..default() });
+    let metal = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.10, 0.13, 0.14),
+        metallic: 0.68,
+        perceptual_roughness: 0.34,
+        ..default()
     });
+    let polymer = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.17, 0.19, 0.17),
+        perceptual_roughness: 0.88,
+        ..default()
+    });
+    commands.entity(camera).with_children(|camera| {
+        camera.spawn((
+            Transform::from_xyz(0.27, -0.25, -0.55),
+            GlobalTransform::default(),
+            Rifle,
+        )).with_children(|weapon| {
+            weapon.spawn((
+                Mesh3d(meshes.add(Cuboid::new(0.16, 0.17, 0.62))),
+                MeshMaterial3d(metal.clone()),
+                Transform::IDENTITY,
+                GlobalTransform::default(),
+            ));
+            weapon.spawn((
+                Mesh3d(meshes.add(Cuboid::new(0.09, 0.12, 0.31))),
+                MeshMaterial3d(polymer),
+                Transform::from_xyz(0.0, -0.11, 0.17),
+                GlobalTransform::default(),
+            ));
+            weapon.spawn((
+                Mesh3d(meshes.add(Cylinder::new(0.035, 0.44))),
+                MeshMaterial3d(metal),
+                Transform::from_xyz(0.0, 0.015, -0.39)
+                    .with_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
+                GlobalTransform::default(),
+            ));
+        });
+    });
+}
+
+pub fn aim_down_sights(
+    time: Res<Time>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    mut cameras: Query<&mut Projection, With<MainCamera>>,
+    mut rifles: Query<&mut Transform, With<Rifle>>,
+) {
+    let dt = time.delta_secs().min(0.05);
+    let blend = 1.0 - (-12.0 * dt).exp();
+    let aiming = buttons.pressed(MouseButton::Right);
+    let target_fov = if aiming { 56.0_f32.to_radians() } else { 78.0_f32.to_radians() };
+    if let Ok(mut projection) = cameras.get_single_mut() {
+        if let Projection::Perspective(perspective) = &mut *projection {
+            perspective.fov += (target_fov - perspective.fov) * blend;
+        }
+    }
+    let target_position = if aiming { Vec3::new(0.06, -0.18, -0.4) } else { Vec3::new(0.27, -0.25, -0.55) };
+    if let Ok(mut rifle) = rifles.get_single_mut() {
+        rifle.translation = rifle.translation.lerp(target_position, blend);
+    }
 }
 
 pub fn fire(
@@ -37,26 +96,37 @@ pub fn fire(
     noise.position = origin;
     noise.loudness = 105.0;
 
-    // Deterministic hitscan against the nearest target close to the aim ray; suitable for a local field build.
+    // Local hitscan with distance falloff in target tolerance; full ballistics are a later simulation layer.
     let mut hit: Option<(Entity, f32)> = None;
     for (entity, transform, hostile) in &mut hostiles {
         if hostile.health <= 0.0 { continue; }
         let offset = transform.translation() + Vec3::Y * 0.9 - origin;
         let along = offset.dot(*direction);
         let miss = (offset - *direction * along).length();
-        if (0.0..=110.0).contains(&along) && miss < 0.78 + along * 0.006 && hit.map(|(_, d)| along < d).unwrap_or(true) {
+        if (0.0..=110.0).contains(&along)
+            && miss < 0.78 + along * 0.006
+            && hit.map(|(_, distance)| along < distance).unwrap_or(true)
+        {
             hit = Some((entity, along));
         }
     }
     if let Some((entity, _)) = hit {
         if let Ok((_, _, mut target)) = hostiles.get_mut(entity) { target.health -= 34.0; }
     }
+
     let endpoint = origin + *direction * 1.45;
-    let tracer_material = materials.add(StandardMaterial { base_color: Color::srgb(1.0, 0.53, 0.18), emissive: Color::srgb(2.4, 0.8, 0.2).into(), ..default() });
-    commands.spawn((PbrBundle {
-        mesh: Mesh3d(meshes.add(Cuboid::new(0.035, 0.035, 0.65))), material: MeshMaterial3d(tracer_material),
-        transform: Transform::from_translation(endpoint).looking_at(endpoint + *direction, Vec3::Y), ..default()
-    }, Tracer { life: Timer::from_seconds(0.055, TimerMode::Once) }));
+    let tracer_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(1.0, 0.53, 0.18),
+        emissive: Color::srgb(2.4, 0.8, 0.2).into(),
+        ..default()
+    });
+    commands.spawn((
+        Mesh3d(meshes.add(Cuboid::new(0.035, 0.035, 0.65))),
+        MeshMaterial3d(tracer_material),
+        Transform::from_translation(endpoint).looking_at(endpoint + *direction, Vec3::Y),
+        GlobalTransform::default(),
+        Tracer { life: Timer::from_seconds(0.055, TimerMode::Once) },
+    ));
 }
 
 pub fn reload(keys: Res<ButtonInput<KeyCode>>, mut state: ResMut<GameState>) {
