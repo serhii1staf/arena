@@ -27,4 +27,5 @@ jobs:
           $tag = "${{ github.event.release.tag_name }}"
           gh release upload $tag `
             target/x86_64-pc-windows-msvc/release/whiteout-protocol.exe `
+            Cargo.lock `
             --clobber
