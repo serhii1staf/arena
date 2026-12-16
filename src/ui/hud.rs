@@ -6,7 +6,7 @@ use crate::core::{GameState, Objective, Player};
 pub(super) struct StatusText;
 
 #[derive(Component)]
-struct HintText;
+pub(super) struct HintText;
 
 pub fn spawn_hud(mut commands: Commands) {
     commands.spawn((Camera2d, Camera {
