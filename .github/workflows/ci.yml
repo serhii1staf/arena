@@ -39,8 +39,8 @@ jobs:
           cargo test --locked --color never 2>&1 | tee cargo-test.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
-            awk '/^error/ { remaining = 10 } remaining > 0 { print; remaining-- }' cargo-test.log | head -n 100 | sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' | while IFS= read -r line; do
-              echo "::error title=Rust test failure detail::$line"
+            awk '/^error/ { if (message != "") print message; message = $0; next } message != "" && /--> / { print message " @ " $0; message = "" } END { if (message != "") print message }' cargo-test.log | head -n 10 | sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' | while IFS= read -r line; do
+              echo "::error title=Rust compiler diagnostic::$line"
             done
           fi
           exit "$result"
