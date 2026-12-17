@@ -61,7 +61,7 @@ pub fn spawn_hud(mut commands: Commands) {
 
     #[cfg(debug_assertions)]
     commands.spawn((
-        Text::new("DEV DIAGNOSTICS"),
+        Text::new("ДИАГНОСТИКА"),
         TextFont { font_size: 13.0, ..default() },
         TextColor(Color::srgba(0.7, 0.9, 0.94, 0.85)),
         Node {
@@ -74,7 +74,7 @@ pub fn spawn_hud(mut commands: Commands) {
     ));
 
     commands.spawn((
-        Text::new("WHITEOUT  /  FIELD OPERATION   •   ESC: RELEASE MOUSE"),
+        Text::new("WHITEOUT  /  ПОЛЕВАЯ ОПЕРАЦИЯ   |   ESC: ОСВОБОДИТЬ МЫШЬ"),
         TextFont { font_size: 12.0, ..default() },
         TextColor(Color::srgba(0.75, 0.83, 0.85, 0.72)),
         Node {
@@ -97,7 +97,7 @@ pub fn update_hud(
     if let Ok(mut text) = status.get_single_mut() {
         let position = player.get_single().map(|t| t.translation).unwrap_or(Vec3::ZERO);
         text.0 = format!(
-            "FIELD STATUS  //  SECTOR K-17\nHEALTH  {:03.0}%     STAMINA  {:03.0}%\nRIFLE    {:02} / {:03}       MEDKIT {}\nEVIDENCE {}/3    GRID     {:05.0}  /  {:05.0}",
+            "СТАТУС ПОЛЯ // СЕКТОР К-17\nЗДОРОВЬЕ {:03.0}%  ВЫНОСЛИВОСТЬ {:03.0}%\nВИНТОВКА {:02} / {:03}  АПТЕЧКИ {}\nУЛИКИ {}/3  КООРДИНАТЫ {:05.0} / {:05.0}",
             state.health,
             state.stamina,
             state.ammo,
@@ -111,7 +111,7 @@ pub fn update_hud(
 
     if let Ok(mut text) = hint.get_single_mut() {
         if state.health <= 0.0 {
-            text.0 = "CASUALTY  —  PRESS ENTER TO REDEPLOY AT THE CHECKPOINT".into();
+            text.0 = "ВЫ ВЫВЕДЕНЫ ИЗ СТРОЯ - ENTER: ВОЗРОДИТЬСЯ НА КПП".into();
             return;
         }
         let position = player.get_single().map(|t| t.translation).unwrap_or(Vec3::ZERO);
@@ -125,15 +125,15 @@ pub fn update_hud(
                 supplies.iter().find_map(|(transform, supply)| {
                     if supply.collected || transform.translation.distance(position) >= 3.2 { return None; }
                     Some(match supply.kind {
-                        SupplyKind::Ammunition => "AMMO CACHE (+60)",
-                        SupplyKind::Medical => "MEDICAL KIT",
+                        SupplyKind::Ammunition => "ЯЩИК БОЕПРИПАСОВ (+60)",
+                        SupplyKind::Medical => "АПТЕЧКА",
                     })
                 })
             });
         text.0 = near
-            .map(|label| format!("[ E ]  INTERACT  —  {label}"))
+            .map(|label| format!("[ E ]  ДЕЙСТВИЕ  -  {label}"))
             .unwrap_or_else(|| {
-                "WASD move • SHIFT sprint • CTRL crouch • SPACE jump • LMB fire • R reload • Q medkit • E interact".into()
+                "WASD - ходьба | SHIFT - бег | CTRL - присесть | SPACE - прыжок\nЛКМ - огонь | R - перезарядка | Q - аптечка | E - действие".into()
             });
     }
 }
@@ -156,7 +156,7 @@ pub fn update_dev_stats(
     let position = player.get_single().map(|transform| transform.translation).unwrap_or(Vec3::ZERO);
     if let Ok(mut text) = text.get_single_mut() {
         text.0 = format!(
-            "DEV  |  {fps:5.1} FPS  |  {frame_ms:4.1} ms\nPOS  |  {:6.1}, {:5.1}, {:6.1}\nSIM  |  HP {:3.0}  AMMO {:02}/{:03}  MED {}",
+            "ДИАГНОСТИКА | {fps:5.1} К/С | {frame_ms:4.1} мс\nПОЗИЦИЯ | {:6.1}, {:5.1}, {:6.1}\nСИМУЛЯЦИЯ | ЗД {:3.0}  ПАТРОНЫ {:02}/{:03}  АПТ {}",
             position.x,
             position.y,
             position.z,

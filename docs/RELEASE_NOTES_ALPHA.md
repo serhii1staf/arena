@@ -1,4 +1,4 @@
-# WHITEOUT PROTOCOL v0.1.2-alpha.3
+# WHITEOUT PROTOCOL v0.1.2-alpha.4
 
 **Status:** early native gameplay alpha / field prototype. This is still not the feature-complete tactical shooter described in the long-term roadmap.
 
@@ -8,6 +8,8 @@
 - Fatal Rust panics on Windows are written to `%LOCALAPPDATA%\\WHITEOUTPROTOCOL\\crash.log` and shown in a Windows error dialog.
 - Fixed startup panic caused by adding `Msaa` twice to the player camera bundle; the duplicate component is no longer inserted.
 - Fixed Bevy startup query validation in objective/supply interaction by making player, objective, and supply transform queries explicitly disjoint.
+- Switched the 3D camera from HDR to SDR; HDR is not needed by this prototype, and the change may improve compatibility with some Windows graphics drivers.
+- Translated the in-game HUD, control hints, objective labels, and supply names into Russian.
 - A code-generated winter field site with industrial and military landmarks, rail spur, frozen basin, tree belt, weather-station cabin interior and observation-tower details.
 - First-person mouse look and movement, sprint stamina, jump and crouch-speed movement.
 - A grouped procedural rifle with smoothly blended right-mouse ADS/FOV, local hitscan, magazine/reload, and short-lived tracer effects.

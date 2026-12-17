@@ -3,6 +3,9 @@ use bevy_rapier3d::prelude::*;
 
 use crate::core::{GameState, MainCamera, Player};
 
+const START_YAW: f32 = 0.85;
+const START_PITCH: f32 = -0.06;
+
 #[derive(Component, Default)]
 pub struct LookAngles { pub yaw: f32, pub pitch: f32 }
 
@@ -16,18 +19,20 @@ pub fn spawn_player(mut commands: Commands, mut windows: Query<&mut Window, With
     }
     commands.spawn((
         Player,
-        LookAngles::default(),
+        LookAngles { yaw: START_YAW, pitch: START_PITCH },
         MotionState::default(),
         RigidBody::KinematicPositionBased,
         Collider::capsule_y(0.74, 0.32),
         KinematicCharacterController { offset: CharacterLength::Absolute(0.02), ..default() },
-        Transform::from_xyz(8.0, 1.12, 36.0),
+        Transform::from_xyz(8.0, 1.12, 36.0).with_rotation(Quat::from_rotation_y(START_YAW)),
         GlobalTransform::default(),
     )).with_children(|parent| {
         parent.spawn((Camera3dBundle {
-            camera: Camera { hdr: true, ..default() },
+            // This prototype uses SDR colors and does not need an HDR render target.
+            camera: Camera { hdr: false, ..default() },
             projection: PerspectiveProjection { fov: 78.0_f32.to_radians(), near: 0.05, far: 650.0, ..default() }.into(),
-            transform: Transform::from_xyz(0.0, 0.52, 0.0),
+            transform: Transform::from_xyz(0.0, 0.52, 0.0)
+                .with_rotation(Quat::from_rotation_x(START_PITCH)),
             ..default()
         }, MainCamera));
     });

@@ -81,9 +81,9 @@ pub fn build_site(
     }
 
     // Mission markers have distinct silhouette/light and are actual interactable entities.
-    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-6.0, 0.0, -37.0), "RECOVER FIELD LOG", &warm_light);
-    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(37.0, 0.0, 4.0), "SECURE RELAY", &warm_light);
-    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-52.0, 0.0, 24.0), "TRACE THE ICE", &warm_light);
+    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-6.0, 0.0, -37.0), "НАЙТИ ПОЛЕВОЙ ЖУРНАЛ", &warm_light);
+    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(37.0, 0.0, 4.0), "ЗАХВАТИТЬ РЕТРАНСЛЯТОР", &warm_light);
+    spawn_objective(&mut commands, &mut meshes, &mut materials, Vec3::new(-52.0, 0.0, 24.0), "ИССЛЕДОВАТЬ ЛЁД", &warm_light);
     let supply_green = materials.add(StandardMaterial { base_color: Color::srgb(0.22, 0.31, 0.24), metallic: 0.18, perceptual_roughness: 0.82, ..default() });
     let supply_red = materials.add(StandardMaterial { base_color: Color::srgb(0.49, 0.20, 0.14), metallic: 0.12, perceptual_roughness: 0.82, ..default() });
     spawn_supply(&mut commands, &mut meshes, Vec3::new(10.0, 0.0, 32.0), SupplyKind::Medical, &supply_red);
@@ -247,8 +247,8 @@ fn spawn_supply(
     material: &Handle<StandardMaterial>,
 ) {
     let label = match kind {
-        SupplyKind::Ammunition => "AMMO CACHE",
-        SupplyKind::Medical => "MEDICAL KIT",
+        SupplyKind::Ammunition => "ЯЩИК БОЕПРИПАСОВ",
+        SupplyKind::Medical => "АПТЕЧКА",
     };
     commands.spawn((
         PbrBundle {
