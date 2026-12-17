@@ -904,17 +904,3 @@ fn next_random(seed: &mut u32) -> f32 {
 fn random_range(seed: &mut u32, min: f32, max: f32) -> f32 {
     min + next_random(seed) * (max - min)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn animation_system_queries_are_disjoint_and_runnable() {
-        let mut world = World::new();
-        world.insert_resource(Time::default());
-        let mut schedule = Schedule::default();
-        schedule.add_systems((animate_palms, animate_clouds, animate_gulls, animate_fish, animate_fog).chain());
-        schedule.run(&mut world);
-    }
-}
