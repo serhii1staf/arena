@@ -29,7 +29,7 @@ pub fn spawn_player(mut commands: Commands, mut windows: Query<&mut Window, With
             projection: PerspectiveProjection { fov: 78.0_f32.to_radians(), near: 0.05, far: 650.0, ..default() }.into(),
             transform: Transform::from_xyz(0.0, 0.52, 0.0),
             ..default()
-        }, MainCamera, Msaa::Sample4));
+        }, MainCamera));
     });
 }
 
