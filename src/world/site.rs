@@ -151,8 +151,11 @@ fn spawn_objective(commands: &mut Commands, meshes: &mut Assets<Mesh>, materials
 pub fn objective_interaction(
     keys: Res<ButtonInput<KeyCode>>,
     player: Query<&Transform, With<Player>>,
-    mut objectives: Query<(&mut Transform, &mut Objective), Without<Player>>,
-    mut supplies: Query<(&mut Transform, &mut FieldSupply), Without<Objective>>,
+    mut objectives: Query<(&mut Transform, &mut Objective), (With<Objective>, Without<Player>)>,
+    mut supplies: Query<
+        (&mut Transform, &mut FieldSupply),
+        (With<FieldSupply>, Without<Objective>, Without<Player>),
+    >,
     mut state: ResMut<GameState>,
 ) {
     if !keys.just_pressed(KeyCode::KeyE) { return; }
@@ -176,6 +179,37 @@ pub fn objective_interaction(
         }
         info!("Recovered field supply: {:?}", supply.kind);
         return;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn objective_interaction_queries_pass_bevy_access_validation() {
+        let mut world = World::new();
+        world.insert_resource(ButtonInput::<KeyCode>::default());
+        world.insert_resource(GameState::default());
+        world.spawn((Player, Transform::default()));
+        world.spawn((
+            Objective {
+                label: "test evidence",
+                collected: false,
+            },
+            Transform::default(),
+        ));
+        world.spawn((
+            FieldSupply {
+                kind: SupplyKind::Ammunition,
+                collected: false,
+            },
+            Transform::default(),
+        ));
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(objective_interaction);
+        schedule.run(&mut world);
     }
 }
 
