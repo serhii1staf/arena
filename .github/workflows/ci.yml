@@ -25,6 +25,7 @@ jobs:
         run: |
           if [ -f Cargo.lock ]; then echo "committed=true" >> "$GITHUB_OUTPUT"; else echo "committed=false" >> "$GITHUB_OUTPUT"; fi
       - name: Resolve dependencies without replacing a committed lock
+        shell: bash
         run: if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
       - name: Formatting
         run: cargo fmt --all
