@@ -203,7 +203,7 @@ fn fade_footprints(
         print.lifetime.tick(time.delta());
         let progress = print.lifetime.fraction();
         transform.scale.y = 0.018 * (1.0 - progress).max(0.0);
-        if print.lifetime.is_finished() {
+        if print.lifetime.finished() {
             commands.entity(entity).despawn_recursive();
         }
     }

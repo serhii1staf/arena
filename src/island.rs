@@ -914,7 +914,7 @@ mod tests {
         let mut world = World::new();
         world.insert_resource(Time::default());
         let mut schedule = Schedule::default();
-        schedule.add_systems((animate_palms, animate_clouds, animate_gulls, animate_fish, animate_fog));
+        schedule.add_systems((animate_palms, animate_clouds, animate_gulls, animate_fish, animate_fog).chain());
         schedule.run(&mut world);
     }
 }

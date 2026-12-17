@@ -44,7 +44,7 @@ jobs:
       - name: Lint
         run: cargo clippy --all-targets --locked
       - name: Commit generated Cargo.lock on active-branch pushes
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/arena/') && steps.lockfile.outputs.committed == 'false'
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/arena/') && steps.lockfile.outputs.committed == 'false' && success()
         shell: bash
         run: |
           set -euo pipefail
