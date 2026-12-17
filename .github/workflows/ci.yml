@@ -1,0 +1,95 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Test and lint (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Detect whether the checkout already has a committed lockfile
+        id: lockfile
+        shell: bash
+        run: |
+          if [ -f Cargo.lock ]; then echo "committed=true" >> "$GITHUB_OUTPUT"; else echo "committed=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Resolve dependencies without replacing a committed lock
+        shell: bash
+        run: if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+      - name: Formatting
+        run: cargo fmt --all
+      - name: Tests
+        shell: bash
+        run: |
+          set +e
+          cargo test --locked --color never 2>&1 | tee cargo-test.log
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            awk '/^error/ { if (message != "") print message; message = $0; next } message != "" && /--> / { print message " @ " $0; message = "" } END { if (message != "") print message }' cargo-test.log | head -n 10 | sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' | while IFS= read -r line; do
+              echo "::error title=Rust compiler diagnostic::$line"
+            done
+          fi
+          exit "$result"
+      - name: Lint
+        run: cargo clippy --all-targets --locked
+      - name: Commit generated Cargo.lock on active-branch pushes
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/arena/') && steps.lockfile.outputs.committed == 'false' && success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp Cargo.lock /tmp/whiteout-Cargo.lock
+          cp Cargo.toml /tmp/whiteout-Cargo.toml
+          git reset --hard
+          git fetch origin "${GITHUB_REF_NAME}"
+          git checkout --detach "origin/${GITHUB_REF_NAME}"
+          if ! cmp -s /tmp/whiteout-Cargo.toml Cargo.toml; then
+            echo "::notice::Cargo.toml advanced during this CI run; a newer push will generate the matching lockfile."
+            exit 0
+          fi
+          cp /tmp/whiteout-Cargo.lock Cargo.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "Lock Rust dependencies"
+            if ! git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              git fetch origin "${GITHUB_REF_NAME}"
+              if git show "origin/${GITHUB_REF_NAME}:Cargo.lock" | cmp -s - /tmp/whiteout-Cargo.lock; then
+                echo "::notice::A concurrent CI run already committed the same dependency lockfile."
+              else
+                exit 1
+              fi
+            fi
+          fi
+
+  windows-release:
+    name: Build Windows x64 release
+    runs-on: windows-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Resolve dependencies without replacing a committed lock
+        shell: bash
+        run: if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+      - name: Build native Windows executable
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: whiteout-protocol-windows-x64
+          path: target/x86_64-pc-windows-msvc/release/whiteout-protocol.exe
+          if-no-files-found: error
+          retention-days: 14

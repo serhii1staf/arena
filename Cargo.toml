@@ -1,0 +1,23 @@
+[package]
+name = "whiteout-protocol"
+version = "0.2.0"
+edition = "2021"
+description = "A procedural first-person tropical island exploration prototype"
+license = "MIT"
+
+[dependencies]
+bevy = "0.15.3"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = true
+
+[profile.release.package.bevy]
+opt-level = 3

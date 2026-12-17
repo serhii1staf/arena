@@ -1,0 +1,32 @@
+name: Alpha Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  windows-release:
+    name: Package Windows x64 alpha
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Resolve dependencies without replacing a committed lock
+        shell: bash
+        run: if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+      - name: Build native Windows executable
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Attach Windows executable to the published prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.release.tag_name }}"
+          gh release upload $tag `
+            target/x86_64-pc-windows-msvc/release/whiteout-protocol.exe `
+            Cargo.lock `
+            --clobber
